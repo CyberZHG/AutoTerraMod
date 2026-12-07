@@ -125,6 +125,23 @@ public static class BossCatalog
 		challengeByType.Clear();
 	}
 
+	public static bool FoldInto(int vanillaBossType, int[] moddedParts, Func<bool> moddedDefeated)
+	{
+		int index = challenges.FindIndex(challenge => challenge.BossType == vanillaBossType);
+		if (index < 0)
+			return false;
+		var original = challenges[index];
+		var wasDefeated = original.IsDefeated;
+		var extra = moddedParts.Where(part => part >= 0 && part != vanillaBossType && !original.Parts.Contains(part)).ToArray();
+		challenges[index] = original with
+		{
+			Parts = original.Parts.Concat(extra).ToArray(),
+			IsDefeated = () => wasDefeated() || moddedDefeated()
+		};
+		challengeByType.Clear();
+		return true;
+	}
+
 	static BossChallenge[] Build() => new BossChallenge[]
 	{
 		new(NPCID.KingSlime, NoParts, () => NPC.downedSlimeKing, false, 0f,

@@ -14,6 +14,15 @@ public sealed class ModBosses : ModSystem
 
 	public static int ModBossCount { get; private set; }
 
+	static readonly Dictionary<string, int> EvilReplacements = new()
+	{
+		["HiveMind"] = NPCID.EaterofWorldsHead,
+		["PerforatorHive"] = NPCID.BrainofCthulhu
+	};
+
+	static string InternalName(int npcType) =>
+		ContentSamples.NpcsByNetId.TryGetValue(npcType, out var sample) ? sample.ModNPC?.Name : null;
+
 	public override void OnWorldLoad() => Build();
 
 	public override void OnWorldUnload() => BossCatalog.ResetModChallenges();
@@ -42,11 +51,17 @@ public sealed class ModBosses : ModSystem
 				continue;
 			if (entry.GetValueOrDefault("downed") is not Func<bool> downed)
 				continue;
+			if (InternalName(npcIDs[0]) is { } name && EvilReplacements.TryGetValue(name, out int vanilla)
+				&& BossCatalog.FoldInto(vanilla, npcIDs.ToArray(), downed))
+			{
+				BotDiagnostics.LogWorld($"folded Calamity {name} into {Lang.GetNPCNameValue(vanilla)} (replaces it on orb/heart smash)");
+				continue;
+			}
 			int summon = (entry.GetValueOrDefault("spawnItems") as List<int> ?? new()).FirstOrDefault(item => item > 0);
 			float progression = Convert.ToSingle(entry.GetValueOrDefault("progression") ?? 0f);
 			if (summon <= 0)
 			{
-				BotDiagnostics.LogWorld($"skipping modded boss {Lang.GetNPCNameValue(npcIDs[0])}: no summon item registered");
+				BotDiagnostics.LogWorld($"skipping modded boss {Lang.GetNPCNameValue(npcIDs[0])} [{InternalName(npcIDs[0])}]: no summon item registered");
 				continue;
 			}
 			bosses.Add((progression, npcIDs[0], npcIDs.Skip(1).Where(part => part > 0).ToArray(), downed, summon));
