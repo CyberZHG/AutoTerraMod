@@ -291,7 +291,10 @@ public sealed class BotWorldSystem : ModSystem
 			config.Relation = Settings.Relation;
 		}
 		if (Settings.BotsEnabled)
+		{
 			Initialize();
+			Bosses.BossCredit.DropStaleCredits();
+		}
 	}
 
 	public override void PostUpdateNPCs()

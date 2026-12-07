@@ -19,6 +19,8 @@ public sealed class BossCredit : GlobalNPC
 	static readonly Dictionary<int, (int identity, int factionId, int botId)> shots = new();
 	static readonly Dictionary<int, HashSet<int>> fightersByFight = new();
 	static readonly Dictionary<int, Dictionary<(int botId, string source), long>> damageBySource = new();
+	static readonly Dictionary<int, HashSet<int>> spawnedParts = new();
+	static readonly Dictionary<int, HashSet<int>> killedParts = new();
 
 	public static void Reset()
 	{
@@ -27,6 +29,8 @@ public sealed class BossCredit : GlobalNPC
 		damageBySource.Clear();
 		summoners.Clear();
 		shots.Clear();
+		spawnedParts.Clear();
+		killedParts.Clear();
 	}
 
 	static readonly Dictionary<int, int> summoners = new();
@@ -174,6 +178,12 @@ public sealed class BossCredit : GlobalNPC
 		fighters.Add(botId);
 	}
 
+	public static void DropStaleCredits()
+	{
+		foreach (var faction in BotWorldSystem.Factions)
+			faction.DefeatedBosses.RemoveWhere(type => BossCatalog.ChallengeOf(type) is { } challenge && !challenge.IsDefeated());
+	}
+
 	public static bool HasDefeated(Faction faction, BossChallenge challenge) =>
 		BotWorldSystem.Relation != FactionRelation.Cooperate ? faction.DefeatedBosses.Contains(challenge.BossType)
 		: Main.drunkWorld && challenge.BossType is NPCID.EaterofWorldsHead or NPCID.BrainofCthulhu ? BotWorldSystem.Factions.Any(any => any.DefeatedBosses.Contains(challenge.BossType))
@@ -319,12 +329,24 @@ public sealed class BossCredit : GlobalNPC
 
 	public static readonly HashSet<int> DollDroppers = new() { NPCID.AngryBones, NPCID.AngryBonesBig, NPCID.AngryBonesBigMuscle, NPCID.AngryBonesBigHelmet, NPCID.ShortBones };
 
+	public override void OnSpawn(NPC npc, Terraria.DataStructures.IEntitySource source)
+	{
+		if (BossCatalog.ChallengeOf(npc.type) is { } challenge && IsEssential(challenge, npc))
+			Spawned(challenge.BossType).Add(npc.type);
+	}
+
 	public override void OnKill(NPC npc)
 	{
 		if (DollDroppers.Contains(npc.type) && BotWorldSystem.Bots.FirstOrDefault(bot => bot.Avatar.whoAmI == npc.lastInteraction) is { } killer)
 			BotDiagnostics.Log(killer, $"killed a doll dropper {npc.TypeName} at {npc.Center.ToTileCoordinates()}");
 		OnBossKill(npc);
 	}
+
+	static HashSet<int> Spawned(int bossType) => spawnedParts.TryGetValue(bossType, out var set) ? set : spawnedParts[bossType] = new HashSet<int>();
+
+	static bool AllSpawnedPartsKilled(BossChallenge challenge) =>
+		!spawnedParts.TryGetValue(challenge.BossType, out var spawned)
+		|| (killedParts.TryGetValue(challenge.BossType, out var killed) ? spawned.All(killed.Contains) : spawned.Count == 0);
 
 	public override void OnHitByProjectile(NPC npc, Projectile projectile, NPC.HitInfo hit, int damageDone)
 	{
@@ -357,8 +379,14 @@ public sealed class BossCredit : GlobalNPC
 		if (npc.boss || BossCatalog.ChallengeOf(npc.type) != null || npc.type is NPCID.LunarTowerSolar or NPCID.LunarTowerVortex or NPCID.LunarTowerNebula or NPCID.LunarTowerStardust)
 			bossDeaths.Add((npc.Center, Main.GameUpdateCount));
 		var challenge = BossCatalog.ChallengeOf(npc.type);
-		if (challenge == null || !IsEssential(challenge, npc) || OtherPartsAlive(challenge, npc) || !damageByFight.ContainsKey(challenge.BossType))
+		if (challenge == null || !IsEssential(challenge, npc))
 			return;
+		killedParts.TryGetValue(challenge.BossType, out var killed);
+		(killed ??= killedParts[challenge.BossType] = new HashSet<int>()).Add(npc.type);
+		if (OtherPartsAlive(challenge, npc) || !AllSpawnedPartsKilled(challenge) || !damageByFight.ContainsKey(challenge.BossType))
+			return;
+		spawnedParts.Remove(challenge.BossType);
+		killedParts.Remove(challenge.BossType);
 		CheckCalibration(challenge, over: true, won: true);
 		damageByFight.Remove(challenge.BossType, out var byFaction);
 		fightersByFight.Remove(challenge.BossType, out var fighters);
