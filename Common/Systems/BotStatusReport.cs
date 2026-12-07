@@ -22,12 +22,12 @@ public sealed class BotStatusReport : ModSystem
 		ticksSinceReport = 0;
 		if (!Bots.BotDiagnostics.Enabled)
 			return;
-		var report = new StringBuilder($"status (day={Main.dayTime}, time={(int)Main.time}, bosses={WorldBosses.DefeatedCount}/{WorldBosses.InProgressionOrder.Count}, next={WorldBosses.NextUndefeated?.Name}, invasion={Main.invasionType}/{Main.invasionSize}, danger={NPC.AnyDanger()}, cultistDelay={(int)Terraria.GameContent.Events.CultistRitual.delay}, ritual={DescribeRitualSite()}, shields=S{NPC.ShieldStrengthTowerSolar}/V{NPC.ShieldStrengthTowerVortex}/N{NPC.ShieldStrengthTowerNebula}/D{NPC.ShieldStrengthTowerStardust}{DescribePillars()}):");
+		var report = new StringBuilder($"status (day={Main.dayTime}, time={(int)Main.time}, bosses={WorldBosses.DefeatedCount}/{WorldBosses.InProgressionOrder.Count}, next={WorldBosses.NextUndefeated?.Name}, invasion={Main.invasionType}/{Main.invasionSize}, danger={NPC.AnyDanger()}, cultistDelay={(int)Terraria.GameContent.Events.CultistRitual.delay}, ritual={DescribeRitualSite()}, shields=S{NPC.ShieldStrengthTowerSolar}/V{NPC.ShieldStrengthTowerVortex}/N{NPC.ShieldStrengthTowerNebula}/D{NPC.ShieldStrengthTowerStardust}{DescribePillars()}, mech=D{(NPC.downedMechBoss1 ? 1 : 0)}T{(NPC.downedMechBoss2 ? 1 : 0)}P{(NPC.downedMechBoss3 ? 1 : 0)} plant={(NPC.downedPlantBoss ? 1 : 0)}):");
 		foreach (var faction in BotWorldSystem.Factions)
 		{
 			var settlement = faction.Settlement;
 			int built = settlement?.Structures.Count(structure => Building.HouseInspector.IsComplete(faction, structure)) ?? 0;
-			report.Append($"\n  [{faction.Name}] base={faction.BaseTile} buildings={built}/{settlement?.Structures.Count ?? 0} chests={Building.BaseStorage.ChestIndices(faction).Count} known={BotWorldSystem.KnowledgeOf(faction).ResourceCount}{DescribeConstruction(faction)}{DescribeBossReadiness(faction) + DescribeBridge(faction)}");
+			report.Append($"\n  [{faction.Name}] base={faction.BaseTile} buildings={built}/{settlement?.Structures.Count ?? 0} chests={Building.BaseStorage.ChestIndices(faction).Count} known={BotWorldSystem.KnowledgeOf(faction).ResourceCount}{DescribeConstruction(faction)}{DescribeMechProgress(faction)}{DescribeBossReadiness(faction) + DescribeBridge(faction)}");
 			foreach (var bot in BotWorldSystem.Bots.Where(bot => bot.FactionId == faction.Id))
 				report.Append($"\n    {Describe(bot)}");
 		}
@@ -36,6 +36,14 @@ public sealed class BotStatusReport : ModSystem
 		foreach (var pylon in Main.PylonSystem.Pylons)
 			report.Append($" {pylon.TypeOfPylon}@{pylon.PositionInTiles} biome={Bots.PylonTravel.MeetsBiome(pylon.TypeOfPylon, pylon.PositionInTiles)} npcs={Bots.PylonTravel.HasEnoughNpcs(pylon)} tidy={DescribePylonTidy(pylon)};");
 		Mod.Logger.Info(report.ToString());
+	}
+
+	static string DescribeMechProgress(Factions.Faction faction)
+	{
+		string Credit(int type) => Bosses.BossCatalog.ChallengeOf(type) is { } ch && Bosses.BossCredit.HasDefeated(faction, ch) ? "1" : "0";
+		int Have(int item) => Building.BaseStorage.Count(faction, item) + BotWorldSystem.Bots.Where(bot => bot.FactionId == faction.Id && bot.IsAlive).Sum(bot => Bots.Inventory.Count(bot.Avatar, item));
+		var open = Bosses.BossCredit.OpenChallengesFor(faction).Take(3).Select(ch => ch.Name);
+		return $"\n    mechCredit=D{Credit(NPCID.TheDestroyer)}T{Credit(NPCID.Retinazer)}P{Credit(NPCID.SkeletronPrime)} summonItems=worm{Have(ItemID.MechanicalWorm)}/eye{Have(ItemID.MechanicalEye)}/skull{Have(ItemID.MechanicalSkull)} open=[{string.Join(", ", open)}]";
 	}
 
 	static string DescribePylonTidy(Terraria.GameContent.TeleportPylonInfo pylon)
