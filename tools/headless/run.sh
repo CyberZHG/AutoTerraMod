@@ -6,13 +6,24 @@ SECONDS_TO_RUN=${1:-300}
 TML="$HOME/Library/Application Support/Steam/steamapps/common/tModLoader"
 WORLDS="$HOME/Library/Application Support/Terraria/tModLoader/Worlds"
 HERE="$(cd "$(dirname "$0")" && pwd)"
+WORLD_NAME=${AUTOTERRA_WORLD:-AutoTest}
 CONFIG="$(mktemp -t autoterra-serverconfig)"
-{ echo "world=$WORLDS/AutoTest.wld"; cat "$HERE/serverconfig.txt"; } > "$CONFIG"
+{ echo "world=$WORLDS/$WORLD_NAME.wld"; cat "$HERE/serverconfig.txt"; } > "$CONFIG"
 MODS="$(mktemp -d -t autoterra-mods)"
 cp "$HOME/Library/Application Support/Terraria/tModLoader/Mods/AutoTerraMod.tmod" "$MODS/"
+WORKSHOP="$HOME/Library/Application Support/Steam/steamapps/workshop/content/1281930"
 ENABLED='"AutoTerraMod"'
 for EXTRA in $AUTOTERRA_EXTRA_MODS; do
-	cp "$HOME/Library/Application Support/Terraria/tModLoader/Mods/$EXTRA.tmod" "$MODS/"
+	SRC="$HOME/Library/Application Support/Terraria/tModLoader/Mods/$EXTRA.tmod"
+	if [[ ! -f "$SRC" ]]; then
+		SRC="$(ls "$WORKSHOP"/*/*/"$EXTRA.tmod" 2>/dev/null \
+			| awk -F/ '{print $(NF-1)"\t"$0}' | sort -V | tail -1 | cut -f2-)"
+	fi
+	if [[ -z "$SRC" || ! -f "$SRC" ]]; then
+		echo "extra mod not found: $EXTRA" >&2
+		exit 1
+	fi
+	cp "$SRC" "$MODS/"
 	ENABLED="$ENABLED, \"$EXTRA\""
 done
 echo "[$ENABLED]" > "$MODS/enabled.json"

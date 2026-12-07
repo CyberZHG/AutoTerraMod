@@ -107,7 +107,23 @@ public static class BossCatalog
 {
 	static readonly int[] NoParts = Array.Empty<int>();
 
-	public static IReadOnlyList<BossChallenge> Challenges { get; } = Build();
+	static readonly List<BossChallenge> challenges = new(Build());
+
+	public static IReadOnlyList<BossChallenge> Challenges => challenges;
+
+	public static void ResetModChallenges()
+	{
+		challenges.RemoveAll(challenge => challenge.BossType >= NPCID.Count);
+		challengeByType.Clear();
+	}
+
+	public static void AddModChallenge(BossChallenge challenge)
+	{
+		if (challenges.Any(existing => existing.BossType == challenge.BossType))
+			return;
+		challenges.Add(challenge);
+		challengeByType.Clear();
+	}
 
 	static BossChallenge[] Build() => new BossChallenge[]
 	{

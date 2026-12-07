@@ -594,10 +594,18 @@ public sealed class HeadlessTestMode : ModSystem
 	}
 
 	static readonly int saveAfterSeconds = int.TryParse(Environment.GetEnvironmentVariable("AUTOTERRA_SAVE_AFTER"), out int seconds) ? seconds : -1;
+	static readonly int saveEverySeconds = int.TryParse(Environment.GetEnvironmentVariable("AUTOTERRA_SAVE_EVERY"), out int every) ? every : -1;
 	static uint runStartedAt;
 	static bool savedOnce;
+	static uint lastPeriodicSave;
 
 	static void SaveWhenDue()
+	{
+		SaveOnce();
+		SavePeriodically();
+	}
+
+	static void SaveOnce()
 	{
 		if (saveAfterSeconds < 0 || savedOnce)
 			return;
@@ -608,6 +616,19 @@ public sealed class HeadlessTestMode : ModSystem
 		savedOnce = true;
 		Terraria.IO.WorldFile.SaveWorld();
 		ModContent.GetInstance<AutoTerraMod>().Logger.Info($"headless test saved the world after {saveAfterSeconds}s");
+	}
+
+	static void SavePeriodically()
+	{
+		if (saveEverySeconds <= 0)
+			return;
+		if (lastPeriodicSave == 0)
+			lastPeriodicSave = Math.Max(1u, Main.GameUpdateCount);
+		if (Main.GameUpdateCount - lastPeriodicSave < saveEverySeconds * 60u)
+			return;
+		lastPeriodicSave = Main.GameUpdateCount;
+		Terraria.IO.WorldFile.SaveWorld();
+		ModContent.GetInstance<AutoTerraMod>().Logger.Info($"headless test autosaved the world at {Main.GameUpdateCount / 60}s of game time");
 	}
 
 	static readonly string dumpSpec = Environment.GetEnvironmentVariable("AUTOTERRA_DUMP");
