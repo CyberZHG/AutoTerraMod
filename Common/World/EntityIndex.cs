@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using AutoTerraMod.Common.Systems;
 using Terraria;
@@ -5,15 +6,26 @@ using Terraria.ModLoader;
 
 namespace AutoTerraMod.Common.World;
 
+public readonly struct ListView<T> : IReadOnlyList<T>
+{
+	readonly List<T> list;
+	public ListView(List<T> list) => this.list = list;
+	public List<T>.Enumerator GetEnumerator() => list.GetEnumerator();
+	IEnumerator<T> IEnumerable<T>.GetEnumerator() => list.GetEnumerator();
+	IEnumerator IEnumerable.GetEnumerator() => list.GetEnumerator();
+	public int Count => list.Count;
+	public T this[int index] => list[index];
+}
+
 public sealed class EntityIndex : ModSystem
 {
 	static readonly List<NPC> activeNpcs = new(Main.maxNPCs);
 	static readonly List<Projectile> avatarProjectiles = new();
 	static readonly List<Projectile> damagingProjectiles = new();
 
-	public static IReadOnlyList<NPC> ActiveNpcs => activeNpcs;
-	public static IReadOnlyList<Projectile> AvatarProjectiles => avatarProjectiles;
-	public static IReadOnlyList<Projectile> DamagingProjectiles => damagingProjectiles;
+	public static ListView<NPC> ActiveNpcs => new(activeNpcs);
+	public static ListView<Projectile> AvatarProjectiles => new(avatarProjectiles);
+	public static ListView<Projectile> DamagingProjectiles => new(damagingProjectiles);
 
 	public override void PreUpdateNPCs()
 	{

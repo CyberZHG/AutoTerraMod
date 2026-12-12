@@ -234,7 +234,7 @@ public sealed class BotVitals
 		}
 	}
 
-	const uint StatRefreshTicks = 8;
+	const uint StatRefreshTicks = 16;
 	bool statsRefreshed;
 
 	public void RefreshVanillaStats(bool force = true)
