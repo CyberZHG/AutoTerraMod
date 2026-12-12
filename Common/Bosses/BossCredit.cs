@@ -387,6 +387,7 @@ public sealed class BossCredit : GlobalNPC
 			return;
 		spawnedParts.Remove(challenge.BossType);
 		killedParts.Remove(challenge.BossType);
+		EnsureDownedFlag(challenge);
 		CheckCalibration(challenge, over: true, won: true);
 		damageByFight.Remove(challenge.BossType, out var byFaction);
 		fightersByFight.Remove(challenge.BossType, out var fighters);
@@ -431,7 +432,20 @@ public sealed class BossCredit : GlobalNPC
 	static bool OtherPartsAlive(BossChallenge challenge, NPC dying) =>
 		Main.npc.Any(other => other.active && other.whoAmI != dying.whoAmI && other.life > 0 && !other.dontTakeDamage && challenge.IsPart(other.type) && IsEssential(challenge, other));
 
-	static bool IsEssential(BossChallenge challenge, NPC part) => part.boss || !ContentSamples.NpcsByNetId[challenge.BossType].boss;
+	static bool IsEssential(BossChallenge challenge, NPC part) =>
+		ContentSamples.NpcsByNetId[part.type].boss || !ContentSamples.NpcsByNetId[challenge.BossType].boss;
+
+	static void EnsureDownedFlag(BossChallenge challenge)
+	{
+		if (challenge.IsDefeated())
+			return;
+		switch (challenge.BossType)
+		{
+			case NPCID.TheDestroyer: NPC.downedMechBoss1 = NPC.downedMechBossAny = true; break;
+			case NPCID.Retinazer: NPC.downedMechBoss2 = NPC.downedMechBossAny = true; break;
+			case NPCID.SkeletronPrime: NPC.downedMechBoss3 = NPC.downedMechBossAny = true; break;
+		}
+	}
 
 	static Faction FactionById(int id) => BotWorldSystem.Factions.FirstOrDefault(faction => faction.Id == id);
 }
