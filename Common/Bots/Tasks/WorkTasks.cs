@@ -640,7 +640,7 @@ public sealed class GatherTask : BotTask
 
 	static Vector2? CavernSpot(Factions.FactionKnowledge knowledge, Landmark ground, Point from)
 	{
-		if (ground == Landmark.Jungle && knowledge.SpanOf(ground) is var (minX, maxX) && ScoutTask.CavernJungleSpot(knowledge, from, minX, maxX) is Point cavern)
+		if (ground == Landmark.Jungle && knowledge.SpanOf(ground) is var (minX, maxX) && ScoutTask.CavernJungleSpot(knowledge, from, minX, maxX, ScoutTask.JungleSpotMode.Farthest) is Point cavern)
 			return cavern.ToWorldCoordinates(8f, 0f);
 		return Grounds.PickUndergroundSpot(knowledge, ground);
 	}

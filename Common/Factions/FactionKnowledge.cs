@@ -30,6 +30,7 @@ public sealed class FactionKnowledge
 
 	public int ResourceCount => resourceTiles.Count;
 	public int ScoutDirection { get; set; } = 1;
+	public int JungleSweepDirection { get; set; } = 1;
 	readonly Dictionary<Landmark, (int count, uint since)> fruitlessShrineSearches = new();
 
 	public void ShrineSearchFailed(Landmark landmark)
@@ -52,7 +53,8 @@ public sealed class FactionKnowledge
 
 	public void RememberLandmark(Landmark landmark, Point tile)
 	{
-		landmarks.TryAdd(landmark, tile);
+		if (landmarks.TryAdd(landmark, tile) && landmark == Landmark.Temple)
+			global::AutoTerraMod.Common.Bots.BotDiagnostics.LogWorld($"recorded Temple landmark at {tile.X},{tile.Y}");
 		if (landmark == Landmark.Ocean && OnOtherHalf(landmarks[landmark], tile))
 			return;
 		landmarkSpans[landmark] = landmarkSpans.TryGetValue(landmark, out var span)

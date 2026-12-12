@@ -85,6 +85,8 @@ public sealed class Bot
 	uint undergroundSince;
 	uint sessionCheckedAt;
 
+	public bool MiningShaft { get; set; }
+
 	const uint ChoresAfterDeathTicks = 2 * 60 * 60;
 	uint diedAt;
 
@@ -102,7 +104,7 @@ public sealed class Bot
 		var here = CenterTile;
 		bool underground = here.Y > World.TileQuery.SurfaceY(here.X) + UndergroundDepth && Faction.Settlement?.Contains(here.X, here.Y) != true
 			&& Brain.Plan is not (Planning.BuildBridgeStep or Planning.HangRopeStep) && !World.Highway.InAnyClearance(here.X, here.Y);
-		if (!underground)
+		if (!underground && !MiningShaft)
 			undergroundSince = 0;
 		else if (undergroundSince == 0)
 			undergroundSince = Math.Max(1u, Main.GameUpdateCount);

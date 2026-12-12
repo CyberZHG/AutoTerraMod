@@ -926,10 +926,12 @@ public sealed class ScoutTask : BotTask
 
 	public override float Evaluate()
 	{
-		if (Bot.Brain.Plan is not ScoutStep scout || Inventory.IsNearlyFull(Avatar))
+		if (Bot.Brain.Plan is not ScoutStep scout || (Inventory.IsNearlyFull(Avatar) && shaftColumn < 0))
 			return 0f;
 		step = scout;
 		Detail = Terraria.Localization.Language.GetTextValue($"Mods.AutoTerraMod.Landmarks.{scout.Landmark}");
+		if (shaftColumn >= 0 && HealthFraction >= ShaftPunchHealthFraction)
+			return ShaftPunchPriority;
 		return 50f + Traits.Exploring * 30f;
 	}
 
@@ -946,16 +948,59 @@ public sealed class ScoutTask : BotTask
 	uint destinationChosenAt;
 	const uint KeepDestinationTicks = 10 * 3600;
 
+	int templeStrategy = -1;
+	const int TempleStrategyCount = 3;
+	const int CaveDiveStrategy = 0;
+	const int FrontierShaftStrategy = 1;
+	const int SpanProbeStrategy = 2;
+	const int HomeRadiusTiles = 60;
+
+	int shaftColumn = -1;
+	int shaftFloor;
+	uint shaftSince;
+	const int ShaftArrivalRows = 6;
+	const int ShaftLeadRows = 20;
+	const int ShaftColumnTolerance = 32;
+	const int ShaftStartXBand = 200;
+	const int TempleShaftPatienceTicks = 3600;
+	const float ShaftPunchPriority = 100f;
+	const float ShaftPunchHealthFraction = 0.6f;
+
 	public override void Start()
 	{
 		base.Start();
 		if (step == destinationFor && Main.GameUpdateCount - destinationChosenAt < KeepDestinationTicks * Planning.ProgressionPlanner.WorldScale && Vector2.Distance(Bot.Center, destination) > 48f)
 			return;
+		if (step.Landmark == Landmark.Temple && (templeStrategy < 0 || NearHome()))
+			templeStrategy = Main.rand.Next(TempleStrategyCount);
 		destination = ChooseDestination();
 		destinationFor = step;
 		destinationChosenAt = Main.GameUpdateCount;
-		BotDiagnostics.Log(Bot, $"scouting for {step.Landmark} toward {destination.ToTileCoordinates()}");
+		shaftColumn = -1;
+		Bot.MiningShaft = false;
+		BotDiagnostics.Log(Bot, $"scouting for {step.Landmark} toward {destination.ToTileCoordinates()}" + (step.Landmark == Landmark.Temple ? $" via {TempleStrategyName()}" : ""));
 	}
+
+	bool NearHome()
+	{
+		var camp = Bot.Faction.BaseTile;
+		var here = Bot.CenterTile;
+		return Math.Abs(here.X - camp.X) <= HomeRadiusTiles && Math.Abs(here.Y - camp.Y) <= HomeRadiusTiles;
+	}
+
+	JungleSpotMode TempleSpotMode() => templeStrategy switch
+	{
+		CaveDiveStrategy => JungleSpotMode.Nearest,
+		SpanProbeStrategy => JungleSpotMode.Random,
+		_ => JungleSpotMode.Farthest,
+	};
+
+	string TempleStrategyName() => templeStrategy switch
+	{
+		CaveDiveStrategy => "cave-dive",
+		SpanProbeStrategy => "span-probe",
+		_ => "frontier-shaft",
+	};
 
 	Vector2 ChooseDestination()
 	{
@@ -966,7 +1011,8 @@ public sealed class ScoutTask : BotTask
 		if (step.Landmark == Landmark.Temple && knowledge.LandmarkOf(Landmark.Temple) is Point temple)
 			return (TempleEntrance(temple, here) ?? TempleSpot(knowledge, temple)).ToWorldCoordinates(8f, 0f);
 		bool jungleCaverns = step.SeekTile == TileID.PlanteraBulb || step.Landmark == Landmark.Temple;
-		if (jungleCaverns && knowledge.SpanOf(Landmark.Jungle) is var (jungleMinX, jungleMaxX) && CavernJungleSpot(knowledge, here, jungleMinX, jungleMaxX) is Point cavern)
+		JungleSpotMode jungleMode = step.Landmark == Landmark.Temple ? TempleSpotMode() : JungleSpotMode.Farthest;
+		if (jungleCaverns && knowledge.SpanOf(Landmark.Jungle) is var (jungleMinX, jungleMaxX) && CavernJungleSpot(knowledge, here, jungleMinX, jungleMaxX, jungleMode) is Point cavern)
 			return new Vector2(cavern.X * 16f + 8f, cavern.Y * 16f);
 		if (step.Underground && step.Landmark == Landmark.Jungle && step.SeekTile < 0 && UnvisitedHive(knowledge, here) is Point hiveTile)
 			return OpenTileNear(hiveTile).ToWorldCoordinates(8f, 0f);
@@ -1056,15 +1102,24 @@ public sealed class ScoutTask : BotTask
 	}
 
 	const int CavernSpotTries = 80;
+	const int JungleEdgeMargin = 80;
 	const int JungleProbe = 4;
 	const int BulbFloorMargin = 4;
 
-	public static Point? CavernJungleSpot(Factions.FactionKnowledge knowledge, Point from, int minX, int maxX)
+	public enum JungleSpotMode { Nearest, Farthest, Random }
+
+	public static Point? CavernJungleSpot(Factions.FactionKnowledge knowledge, Point from, int minX, int maxX, JungleSpotMode mode)
 	{
 		Point? fallback = null;
-		Point? nearest = null;
-		long nearestDistance = long.MaxValue;
+		Point? nearestAny = null;
+		long nearestAnyDistance = long.MaxValue;
 		int cell = Factions.FactionKnowledge.ExploreCell;
+		int direction = knowledge.JungleSweepDirection == 0 ? 1 : knowledge.JungleSweepDirection;
+		int frontEdge = direction > 0 ? maxX : minX;
+		if ((frontEdge - from.X) * direction <= JungleEdgeMargin)
+			direction = -direction;
+		knowledge.JungleSweepDirection = direction;
+		var unexplored = new System.Collections.Generic.List<Point>();
 		for (int attempt = 0; attempt < CavernSpotTries; attempt++)
 		{
 			int x = Main.rand.Next(minX - SpanMargin, maxX + SpanMargin + 1);
@@ -1077,14 +1132,34 @@ public sealed class ScoutTask : BotTask
 			fallback ??= spot;
 			if (knowledge.IsExplored(spot.X / cell, spot.Y / cell))
 				continue;
-			long distance = (long)(spot.X - from.X) * (spot.X - from.X) + (long)(spot.Y - from.Y) * (spot.Y - from.Y);
-			if (distance < nearestDistance)
+			unexplored.Add(spot);
+			long any = (long)(spot.X - from.X) * (spot.X - from.X) + (long)(spot.Y - from.Y) * (spot.Y - from.Y);
+			if (any < nearestAnyDistance)
 			{
-				nearestDistance = distance;
-				nearest = spot;
+				nearestAnyDistance = any;
+				nearestAny = spot;
 			}
 		}
-		return nearest ?? fallback;
+		if (unexplored.Count == 0)
+			return fallback;
+		if (mode == JungleSpotMode.Random)
+			return unexplored[Main.rand.Next(unexplored.Count)];
+		Point? pick = null;
+		long best = mode == JungleSpotMode.Farthest ? long.MinValue : long.MaxValue;
+		foreach (var spot in unexplored)
+		{
+			if ((long)(spot.X - from.X) * direction < 0)
+				continue;
+			long score = mode == JungleSpotMode.Farthest
+				? (long)(spot.X - from.X) * direction
+				: (long)(spot.X - from.X) * (spot.X - from.X) + (long)(spot.Y - from.Y) * (spot.Y - from.Y);
+			if (mode == JungleSpotMode.Farthest ? score > best : score < best)
+			{
+				best = score;
+				pick = spot;
+			}
+		}
+		return pick ?? nearestAny;
 	}
 
 	const int TempleReach = 80;
@@ -1158,11 +1233,23 @@ public sealed class ScoutTask : BotTask
 			IsFinished = true;
 			return;
 		}
+		if (step.Landmark == Landmark.Temple)
+		{
+			if (shaftColumn >= 0)
+			{
+				if (ContinueTempleShaft())
+					return;
+			}
+			else if (NearTempleTargetColumn() && BeginTempleShaft())
+				return;
+		}
 		bool moving = TravelOrTunnel(destination, 48f);
 		if (moving && !Bot.Motor.HasArrived)
 			return;
 		if (!moving)
 		{
+			if (step.Landmark == Landmark.Temple && BeginTempleShaft())
+				return;
 			BotDiagnostics.Log(Bot, $"cannot reach scouting spot {destination.ToTileCoordinates()}, giving it up; motor: {Bot.Motor.Describe()}");
 			BotWorldSystem.KnowledgeOf(Bot.Faction).MarkExplored(destination.ToTileCoordinates());
 		}
@@ -1170,6 +1257,57 @@ public sealed class ScoutTask : BotTask
 		if (SearchingShrines)
 			BotWorldSystem.KnowledgeOf(Bot.Faction).ShrineSearchFailed(step.Landmark);
 		IsFinished = true;
+	}
+
+	bool NearTempleTargetColumn() =>
+		templeStrategy != CaveDiveStrategy
+		&& BotWorldSystem.KnowledgeOf(Bot.Faction).LandmarkOf(Landmark.Temple) == null
+		&& Math.Abs(Bot.CenterTile.X - destination.ToTileCoordinates().X) <= ShaftStartXBand;
+
+	bool BeginTempleShaft()
+	{
+		if (templeStrategy == CaveDiveStrategy || BotWorldSystem.KnowledgeOf(Bot.Faction).LandmarkOf(Landmark.Temple) != null)
+			return false;
+		var here = Bot.CenterTile;
+		var knowledge = BotWorldSystem.KnowledgeOf(Bot.Faction);
+		int cell = Factions.FactionKnowledge.ExploreCell;
+		int surface = TileQuery.SurfaceY(here.X);
+		int cavern = Math.Min(Math.Max(surface + MaxShrineDepth, (int)Main.rockLayer + ShrineDepthBelowRock), Main.UnderworldLayer - UnderworldMargin);
+		if (here.Y >= cavern - ShaftArrivalRows || destination.Y <= (here.Y + ShaftLeadRows) * 16f)
+			return false;
+		if (knowledge.SpanOf(Landmark.Jungle) is not (int minX, int maxX) || here.X < minX - SpanMargin || here.X > maxX + SpanMargin)
+			return false;
+		if (knowledge.IsExplored(here.X / cell, cavern / cell))
+			return false;
+		shaftColumn = here.X;
+		shaftFloor = Math.Clamp(Math.Max(cavern, destination.ToTileCoordinates().Y), cavern, Main.UnderworldLayer - UnderworldMargin);
+		shaftSince = Main.GameUpdateCount;
+		Bot.MiningShaft = true;
+		BotDiagnostics.Log(Bot, $"digging temple shaft down column {shaftColumn} to row {shaftFloor}");
+		return ContinueTempleShaft();
+	}
+
+	bool ContinueTempleShaft()
+	{
+		var here = Bot.CenterTile;
+		if (BotWorldSystem.KnowledgeOf(Bot.Faction).LandmarkOf(Landmark.Temple) != null || here.Y >= shaftFloor)
+		{
+			shaftColumn = -1;
+			Bot.MiningShaft = false;
+			destinationFor = null;
+			return false;
+		}
+		if (Math.Abs(here.X - shaftColumn) > ShaftColumnTolerance || Main.GameUpdateCount - shaftSince > (uint)(TempleShaftPatienceTicks * Planning.ProgressionPlanner.WorldScale))
+		{
+			BotDiagnostics.Log(Bot, $"temple shaft column {shaftColumn} stalled at {here}, abandoning");
+			BotWorldSystem.KnowledgeOf(Bot.Faction).MarkExplored(new Point(shaftColumn, here.Y));
+			shaftColumn = -1;
+			Bot.MiningShaft = false;
+			templeStrategy = Main.rand.Next(TempleStrategyCount);
+			return false;
+		}
+		Bot.Motor.TunnelTo(new Vector2(shaftColumn * 16f + 8f, shaftFloor * 16f), 24f);
+		return true;
 	}
 
 	bool SearchingShrines => step.Underground && step.Landmark != Landmark.Underworld;
