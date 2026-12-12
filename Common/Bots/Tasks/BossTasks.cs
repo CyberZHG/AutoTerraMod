@@ -972,7 +972,7 @@ public sealed class ScoutTask : BotTask
 		if (step == destinationFor && Main.GameUpdateCount - destinationChosenAt < KeepDestinationTicks * Planning.ProgressionPlanner.WorldScale && Vector2.Distance(Bot.Center, destination) > 48f)
 			return;
 		if (step.Landmark == Landmark.Temple && (templeStrategy < 0 || NearHome()))
-			templeStrategy = Main.rand.Next(TempleStrategyCount);
+			templeStrategy = PickTempleStrategy();
 		destination = ChooseDestination();
 		destinationFor = step;
 		destinationChosenAt = Main.GameUpdateCount;
@@ -986,6 +986,12 @@ public sealed class ScoutTask : BotTask
 		var camp = Bot.Faction.BaseTile;
 		var here = Bot.CenterTile;
 		return Math.Abs(here.X - camp.X) <= HomeRadiusTiles && Math.Abs(here.Y - camp.Y) <= HomeRadiusTiles;
+	}
+
+	static int PickTempleStrategy()
+	{
+		int roll = Main.rand.Next(4);
+		return roll < 2 ? CaveDiveStrategy : roll == 2 ? FrontierShaftStrategy : SpanProbeStrategy;
 	}
 
 	JungleSpotMode TempleSpotMode() => templeStrategy switch
@@ -1303,7 +1309,7 @@ public sealed class ScoutTask : BotTask
 			BotWorldSystem.KnowledgeOf(Bot.Faction).MarkExplored(new Point(shaftColumn, here.Y));
 			shaftColumn = -1;
 			Bot.MiningShaft = false;
-			templeStrategy = Main.rand.Next(TempleStrategyCount);
+			templeStrategy = PickTempleStrategy();
 			return false;
 		}
 		Bot.Motor.TunnelTo(new Vector2(shaftColumn * 16f + 8f, shaftFloor * 16f), 24f);

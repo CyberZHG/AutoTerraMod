@@ -545,7 +545,12 @@ public sealed class BossGoal : ProgressionGoal
 
 	public override bool AppliesTo(Bot bot) => (Bosses.BossCredit.NextChallengeFor(bot.Faction) != null || Bosses.BossRituals.PillarsStanding()) && IsSummoner(bot);
 
-	public override bool IsUrgent(Bot bot) => IsSummoner(bot) && Bosses.BossRituals.FightsPillars(bot);
+	public override bool IsUrgent(Bot bot) => IsSummoner(bot) && (Bosses.BossRituals.FightsPillars(bot) || NextSiteUnknown(bot));
+
+	static bool NextSiteUnknown(Bot bot) =>
+		Bosses.BossCredit.NextChallengeFor(bot.Faction) is { } challenge
+		&& (challenge.Arena ?? challenge.DistantArena) is World.Landmark landmark
+		&& BotWorldSystem.KnowledgeOf(bot.Faction).LandmarkOf(landmark) == null;
 
 	public override bool IsMet(Bot bot) => Bosses.BossCredit.NextChallengeFor(bot.Faction) == null;
 
@@ -1042,6 +1047,21 @@ public sealed class HellbridgeGoal : ProgressionGoal
 	public override bool IsMet(Bot bot) => bot.Faction.Hellbridge?.IsComplete == true;
 
 	public override PlanStep Plan(Bot bot) => Bosses.BossRituals.PlanBridgeHelp(bot);
+}
+
+public sealed class HellProtectionGoal : ProgressionGoal
+{
+	const int RestockTo = 5;
+
+	static int Held(Bot bot) => Inventory.Count(bot.Avatar, ItemID.ObsidianSkinPotion);
+
+	public override string Describe() => "HellProtection";
+
+	public override bool AppliesTo(Bot bot) => Bosses.BossRituals.PreparingForWall(bot.Faction) && Held(bot) < RestockTo;
+
+	public override bool IsMet(Bot bot) => Held(bot) >= RestockTo;
+
+	public override PlanStep Plan(Bot bot) => ProgressionPlanner.Obtain(bot, ItemID.ObsidianSkinPotion, RestockTo);
 }
 
 public sealed class StyleGoal : ProgressionGoal
@@ -2078,6 +2098,7 @@ public static class ProgressionGoals
 			new SurplusGiftGoal(),
 			new ArenaOutpostGoal(),
 			new RefightGoal(gearOnly: true),
+			new HellProtectionGoal(),
 			new HellevatorGoal(),
 			new ShaftRopeGoal(),
 			new HellbridgeGoal(),
