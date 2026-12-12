@@ -957,7 +957,10 @@ public sealed class ScoutTask : BotTask
 
 	int shaftColumn = -1;
 	int shaftFloor;
+	int shaftStartY;
 	uint shaftSince;
+	const int ShaftProgressDeadlineTicks = 600;
+	const int ShaftMinProgressRows = 12;
 	const int ShaftArrivalRows = 6;
 	const int ShaftLeadRows = 20;
 	const int ShaftColumnTolerance = 32;
@@ -990,8 +993,9 @@ public sealed class ScoutTask : BotTask
 
 	static int PickTempleStrategy()
 	{
-		int roll = Main.rand.Next(4);
-		return roll < 2 ? CaveDiveStrategy : roll == 2 ? FrontierShaftStrategy : SpanProbeStrategy;
+		if (Main.rand.Next(4) < 3)
+			return CaveDiveStrategy;
+		return Main.rand.Next(2) == 0 ? FrontierShaftStrategy : SpanProbeStrategy;
 	}
 
 	JungleSpotMode TempleSpotMode() => templeStrategy switch
@@ -1287,6 +1291,7 @@ public sealed class ScoutTask : BotTask
 			return false;
 		shaftColumn = here.X;
 		shaftFloor = Math.Clamp(Math.Max(cavern, destination.ToTileCoordinates().Y), cavern, Main.UnderworldLayer - UnderworldMargin);
+		shaftStartY = here.Y;
 		shaftSince = Main.GameUpdateCount;
 		Bot.MiningShaft = true;
 		BotDiagnostics.Log(Bot, $"digging temple shaft down column {shaftColumn} to row {shaftFloor}");
@@ -1303,9 +1308,10 @@ public sealed class ScoutTask : BotTask
 			destinationFor = null;
 			return false;
 		}
-		if (Math.Abs(here.X - shaftColumn) > ShaftColumnTolerance || Main.GameUpdateCount - shaftSince > (uint)(TempleShaftPatienceTicks * Planning.ProgressionPlanner.WorldScale))
+		bool noProgress = Main.GameUpdateCount - shaftSince > (uint)(ShaftProgressDeadlineTicks * Planning.ProgressionPlanner.WorldScale) && here.Y - shaftStartY < ShaftMinProgressRows;
+		if (noProgress || Math.Abs(here.X - shaftColumn) > ShaftColumnTolerance || Main.GameUpdateCount - shaftSince > (uint)(TempleShaftPatienceTicks * Planning.ProgressionPlanner.WorldScale))
 		{
-			BotDiagnostics.Log(Bot, $"temple shaft column {shaftColumn} stalled at {here}, abandoning");
+			BotDiagnostics.Log(Bot, $"temple shaft column {shaftColumn} stalled at {here}{(noProgress ? " (no descent)" : "")}, abandoning");
 			BotWorldSystem.KnowledgeOf(Bot.Faction).MarkExplored(new Point(shaftColumn, here.Y));
 			shaftColumn = -1;
 			Bot.MiningShaft = false;
