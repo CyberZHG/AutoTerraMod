@@ -117,22 +117,15 @@ public static class BossCatalog
 		challengeByType.Clear();
 	}
 
-	public static void AddModChallenge(BossChallenge challenge, int anchorType = -1)
+	public static void AddModChallenge(BossChallenge challenge, int anchorType)
 	{
 		if (challenges.Any(existing => existing.BossType == challenge.BossType))
 			return;
 		int anchor = anchorType < 0 ? -1 : challenges.FindIndex(existing => existing.BossType == anchorType);
-		if (anchor < 0)
-		{
-			challenges.Add(challenge);
-		}
-		else
-		{
-			int insert = anchor + 1;
-			while (insert < challenges.Count && challenges[insert].BossType >= NPCID.Count)
-				insert++;
-			challenges.Insert(insert, challenge);
-		}
+		int insert = anchor < 0 ? 0 : anchor + 1;
+		while (insert < challenges.Count && challenges[insert].BossType >= NPCID.Count)
+			insert++;
+		challenges.Insert(insert, challenge);
 		challengeByType.Clear();
 	}
 
