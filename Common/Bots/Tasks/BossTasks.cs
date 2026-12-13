@@ -956,6 +956,7 @@ public sealed class ScoutTask : BotTask
 	const int HomeRadiusTiles = 60;
 
 	int shaftColumn = -1;
+	int sweepDepthY;
 	int shaftFloor;
 	int shaftStartY;
 	uint shaftSince;
@@ -980,6 +981,7 @@ public sealed class ScoutTask : BotTask
 		destinationFor = step;
 		destinationChosenAt = Main.GameUpdateCount;
 		shaftColumn = -1;
+		sweepDepthY = 0;
 		Bot.MiningShaft = false;
 		BotDiagnostics.Log(Bot, $"scouting for {step.Landmark} toward {destination.ToTileCoordinates()}" + (step.Landmark == Landmark.Temple ? $" via {TempleStrategyName()}" : ""));
 	}
@@ -1295,8 +1297,9 @@ public sealed class ScoutTask : BotTask
 			knowledge.JungleSweepDirection = dir;
 			edge = dir > 0 ? maxX + SpanMargin : minX - SpanMargin;
 		}
+		sweepDepthY = Math.Max(sweepDepthY, here.Y);
 		Bot.MiningShaft = true;
-		Bot.Motor.TunnelTo(new Vector2(edge * 16f + 8f, here.Y * 16f), 24f);
+		Bot.Motor.TunnelTo(new Vector2(edge * 16f + 8f, sweepDepthY * 16f), 24f);
 		return true;
 	}
 
