@@ -120,8 +120,33 @@ public static class TempleDoor
 				break;
 			}
 		}
+		found ??= BuriedEntrance(door);
 		entrances[door] = found;
 		return found;
+	}
+
+	const int BuriedReach = 80;
+
+	static Entrance BuriedEntrance(Point door)
+	{
+		foreach (int side in new[] { -1, 1 })
+		{
+			int baseY = door.Y + DoorHeight - 1;
+			if (!WorldGen.InWorld(door.X + side, baseY, 10) || Main.tile[door.X + side, baseY].WallType == WallID.LihzahrdBrickUnsafe)
+				continue;
+			var mouth = new Point(door.X + side, baseY);
+			for (int step = 1; step <= BuriedReach; step++)
+			{
+				var probe = new Point(door.X + side * step, baseY);
+				if (!WorldGen.InWorld(probe.X, probe.Y, 10) || Main.tile[probe.X, probe.Y].WallType == WallID.LihzahrdBrickUnsafe)
+					break;
+				mouth = probe;
+				if (!TileQuery.IsSolid(probe.X, probe.Y) && TileQuery.IsSolid(probe.X, probe.Y + 1))
+					break;
+			}
+			return new Entrance(mouth, side, new HashSet<Point> { new(door.X + side, door.Y), new(door.X + side, door.Y + 1), new(door.X + side, baseY) });
+		}
+		return null;
 	}
 
 	static Entrance FloodToOutside(Point door, int side)

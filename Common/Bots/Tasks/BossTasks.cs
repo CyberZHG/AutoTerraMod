@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using AutoTerraMod.Common.Bosses;
 using AutoTerraMod.Common.Navigation;
@@ -1195,32 +1196,48 @@ public sealed class ScoutTask : BotTask
 	}
 
 	const int DoorSearchWidth = 200;
-	const int DoorSearchHeight = 120;
+	const int DoorSearchHeight = 500;
 	const int EntranceArrival = 6;
 	const int DoorStepInside = 2;
+	static Point loggedDoor = new(-1, -1);
 
 	static Point? TempleEntrance(Point temple, Point here)
 	{
 		if (LockedTempleDoor(temple) is not Point door)
 			return null;
 		if (World.TempleDoor.Mouth(door) is not Point outside || World.TempleDoor.OutsideSide(door) is not int side)
-			return null;
+			return new Point(door.X, door.Y + DoorHeightTiles - 1);
 		if (World.TempleDoor.InTunnel(door, here) || Math.Abs(here.X - outside.X) <= EntranceArrival && Math.Abs(here.Y - outside.Y) <= EntranceArrival)
 			return World.TempleDoor.InsideStep(door, side, DoorStepInside);
 		return outside;
 	}
 
+	const int DoorHeightTiles = 3;
+
 	public static Point? LockedTempleDoor(Point temple)
 	{
+		Point? best = null;
+		var all = new List<Point>();
 		for (int x = temple.X - DoorSearchWidth; x <= temple.X + DoorSearchWidth; x++)
 		{
 			for (int y = temple.Y - DoorSearchHeight; y <= temple.Y + DoorSearchHeight; y++)
 			{
 				if (WorldGen.InWorld(x, y, 10) && Main.tile[x, y].HasTile && Main.tile[x, y].TileType == TileID.ClosedDoor && WorldGen.IsLockedDoor(x, y))
-					return new Point(x, y);
+				{
+					var door = new Point(x, y);
+					all.Add(door);
+					if (best == null && World.TempleDoor.Mouth(door) != null)
+						best = door;
+				}
 			}
 		}
-		return null;
+		best ??= all.Count > 0 ? all[0] : null;
+		if (best is Point chosen && loggedDoor != chosen)
+		{
+			loggedDoor = chosen;
+			BotDiagnostics.LogWorld($"temple door at {chosen.X},{chosen.Y} mouth={World.TempleDoor.Mouth(chosen)} (landmark {temple.X},{temple.Y})");
+		}
+		return best;
 	}
 
 	static bool NearJungleGrass(int x, int y)
