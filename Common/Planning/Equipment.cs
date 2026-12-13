@@ -16,6 +16,7 @@ public enum GearKind
 	RangedWeapon,
 	MagicWeapon,
 	SummonWeapon,
+	RogueWeapon,
 	Hook
 }
 
@@ -42,6 +43,7 @@ public static class Equipment
 			GearKind.RangedWeapon => BotHands.IsRangedWeapon(item) ? item.damage : 0,
 			GearKind.MagicWeapon => BotHands.IsMagicWeapon(item) ? item.damage : 0,
 			GearKind.SummonWeapon => BotHands.IsSummonWeapon(item) ? item.damage : 0,
+			GearKind.RogueWeapon => BotHands.StyleOf(item) == CombatStyle.Rogue ? item.damage : 0,
 			GearKind.Hook => item.shoot > ProjectileID.None && item.shoot < Main.projHook.Length && Main.projHook[item.shoot] ? (int)BotGrapple.RangeOf(item.shoot) : 0,
 			_ => 0
 		};

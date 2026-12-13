@@ -724,8 +724,15 @@ public sealed class BotHands
 
 	public static bool IsProjectileWeapon(Item weapon) => IsRangedWeapon(weapon) || IsMagicWeapon(weapon);
 
+	public static bool FiresProjectile(Item weapon) => IsProjectileWeapon(weapon) || IsRogueWeapon(weapon) && weapon.shoot > ProjectileID.None;
+
+	public static bool IsRogueWeapon(Item weapon) =>
+		weapon.DamageType != null && weapon.DamageType.GetType().Name.Contains("Rogue", System.StringComparison.Ordinal);
+
 	public static CombatStyle StyleOf(Item weapon)
 	{
+		if (IsRogueWeapon(weapon))
+			return CombatStyle.Rogue;
 		if (weapon.DamageType.CountsAsClass(DamageClass.Summon) || weapon.DamageType.CountsAsClass(DamageClass.SummonMeleeSpeed))
 			return CombatStyle.Summon;
 		if (weapon.DamageType.CountsAsClass(DamageClass.Magic))
@@ -805,6 +812,8 @@ public sealed class BotHands
 			return false;
 		if (item.channel && !IsRangedWeapon(item) && !IsMagicWeapon(item) && !IsYoyo(item))
 			return false;
+		if (IsRogueWeapon(item))
+			return true;
 		if (IsMeleeSwing(item))
 			return true;
 		if (IsRangedWeapon(item))

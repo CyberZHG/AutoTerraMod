@@ -128,7 +128,7 @@ public static class Engagement
 	{
 		if (!bot.Hands.Ready || !target.active)
 			return;
-		if (BotHands.IsProjectileWeapon(weapon))
+		if (BotHands.FiresProjectile(weapon))
 			bot.Hands.Fire(target, weapon);
 		else
 			bot.Hands.Strike(target, weapon);
@@ -257,7 +257,7 @@ public static class Engagement
 		weapon = PreferredAgainst(bot, target, weapon);
 		var body = bot.Npc;
 		float distance = Vector2.Distance(body.Center, target.Center);
-		if (BotHands.IsProjectileWeapon(weapon))
+		if (BotHands.FiresProjectile(weapon))
 		{
 			bool clearShot = Collision.CanHitLine(body.position, body.width, body.height, target.position, target.width, target.height);
 			bool kiting = Bosses.BossCatalog.IsBossPart(target) && bot.Avatar.statLife < bot.Avatar.statLifeMax2 / 2;
@@ -356,7 +356,7 @@ public static class Engagement
 		if (weapon == null)
 			return;
 		bot.Motor.Face(segment.Center);
-		if (BotHands.IsProjectileWeapon(weapon))
+		if (BotHands.FiresProjectile(weapon))
 		{
 			if (Collision.CanHitLine(body.position, body.width, body.height, segment.position, segment.width, segment.height))
 				bot.Hands.Fire(segment, weapon);

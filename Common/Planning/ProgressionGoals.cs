@@ -179,6 +179,7 @@ public sealed class CraftableUpgradeGoal : ProgressionGoal
 			case CombatStyle.Melee: yield return GearKind.MeleeWeapon; break;
 			case CombatStyle.Ranged: yield return GearKind.RangedWeapon; break;
 			case CombatStyle.Magic: yield return GearKind.MagicWeapon; break;
+			case CombatStyle.Rogue: yield return GearKind.RogueWeapon; break;
 		}
 	}
 
@@ -2031,6 +2032,7 @@ public sealed class ShoppingGoal : ProgressionGoal
 			CombatStyle.Melee => GearKind.MeleeWeapon,
 			CombatStyle.Magic => GearKind.MagicWeapon,
 			CombatStyle.Summon => GearKind.SummonWeapon,
+			CombatStyle.Rogue => GearKind.RogueWeapon,
 			_ => null
 		};
 	}

@@ -18,7 +18,8 @@ public enum CombatStyle
 	Melee,
 	Ranged,
 	Magic,
-	Summon
+	Summon,
+	Rogue
 }
 
 public enum Aspiration
@@ -38,7 +39,15 @@ public enum BuildingTaste
 
 public sealed class Personality
 {
-	public CombatStyle Style { get; set; }
+	CombatStyle chosen;
+
+	public CombatStyle Style
+	{
+		get => chosen == CombatStyle.Rogue && !Bosses.ModBosses.CalamityLoaded ? Fallback : chosen;
+		set => chosen = value;
+	}
+
+	public CombatStyle Fallback { get; set; } = CombatStyle.Ranged;
 	public BuildingTaste Taste { get; init; }
 	public Aspiration Aspiration { get; set; }
 	public float Mining { get; init; }
@@ -75,7 +84,8 @@ public sealed class Personality
 			Combat = Trait(Archetype.Warrior),
 			Courage = rand.NextFloat(),
 			Cooperation = rand.NextFloat(),
-			Style = (CombatStyle)rand.Next(4),
+			Style = (CombatStyle)rand.Next(Bosses.ModBosses.CalamityLoaded ? 5 : 4),
+			Fallback = (CombatStyle)rand.Next(4),
 			Aspiration = (Aspiration)rand.Next(System.Enum.GetValues<Aspiration>().Length),
 			Taste = (BuildingTaste)rand.Next(3)
 		};
@@ -89,7 +99,8 @@ public sealed class Personality
 		["combat"] = Combat,
 		["courage"] = Courage,
 		["cooperation"] = Cooperation,
-		["style"] = (int)Style,
+		["style"] = (int)chosen,
+		["fallback"] = (int)Fallback,
 		["aspiration"] = (int)Aspiration,
 		["taste"] = (int)Taste
 	};
@@ -103,6 +114,7 @@ public sealed class Personality
 		Courage = tag.GetFloat("courage"),
 		Cooperation = tag.GetFloat("cooperation"),
 		Style = (CombatStyle)tag.GetInt("style"),
+		Fallback = tag.ContainsKey("fallback") ? (CombatStyle)tag.GetInt("fallback") : CombatStyle.Ranged,
 		Aspiration = (Aspiration)tag.GetInt("aspiration"),
 		Taste = (BuildingTaste)tag.GetInt("taste")
 	};
