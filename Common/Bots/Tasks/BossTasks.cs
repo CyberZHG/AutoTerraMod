@@ -563,7 +563,8 @@ public sealed class SummonTask : BotTask
 			return Abandon($"{Lang.GetItemNameValue(itemType)} missing");
 		using (AvatarPresence.Enter())
 			NPC.SpawnOnPlayer(Avatar.whoAmI, step.Challenge.BossType);
-		Inventory.ConsumeOne(Avatar, item);
+		if (!ModBosses.CalamityLoaded)
+			Inventory.ConsumeOne(Avatar, item);
 		return true;
 	}
 
@@ -713,7 +714,8 @@ public sealed class SummonTask : BotTask
 					foreach (int extra in item.AlsoSpawns ?? System.Array.Empty<int>())
 						NPC.SpawnOnPlayer(Avatar.whoAmI, extra);
 				}
-				Inventory.ConsumeOne(Avatar, summonItem);
+				if (!ModBosses.CalamityLoaded)
+					Inventory.ConsumeOne(Avatar, summonItem);
 				return true;
 			case AltarTrigger altarTrigger:
 				return ConsumeAndSpawn(altarTrigger.Item);
