@@ -60,7 +60,7 @@ public sealed class ModBosses : ModSystem
 		if (ReadEntries(checklist) is not { } entries)
 			return;
 		var bosses = new List<(float progression, int boss, int[] parts, Func<bool> downed, int summon)>();
-		var spine = new List<(float progression, Func<bool> ready)>();
+		var spine = new List<(float progression, int anchor, Func<bool> ready)>();
 		foreach (var entry in entries.Values)
 		{
 			if (entry.GetValueOrDefault("isBoss") is not true)
@@ -68,7 +68,7 @@ public sealed class ModBosses : ModSystem
 			if (entry.GetValueOrDefault("npcIDs") is not List<int> { Count: > 0 } npcIDs)
 				continue;
 			if (SpineGates.TryGetValue(npcIDs[0], out var gate))
-				spine.Add((Convert.ToSingle(entry.GetValueOrDefault("progression") ?? 0f), gate));
+				spine.Add((Convert.ToSingle(entry.GetValueOrDefault("progression") ?? 0f), npcIDs[0], gate));
 			if (entry.GetValueOrDefault("modSource") as string is not { } source || source is "Terraria" or nameof(AutoTerraMod))
 				continue;
 			if (npcIDs[0] < NPCID.Count)
@@ -96,27 +96,17 @@ public sealed class ModBosses : ModSystem
 		foreach (var boss in bosses)
 		{
 			var earlier = previous;
-			var tier = TierGate(boss.progression, spine);
+			var checkpoint = spine.LastOrDefault(point => point.progression <= boss.progression + 0.001f);
+			var tier = checkpoint.ready;
+			int anchor = checkpoint.ready == null ? -1 : checkpoint.anchor;
 			Func<bool> unlocked = () => (tier == null || tier()) && (earlier == null || earlier());
 			BossCatalog.AddModChallenge(new BossChallenge(boss.boss, boss.parts, boss.downed, false, 0f,
-				new BossTrigger[] { new SummonItemTrigger(boss.summon) }, unlocked));
+				new BossTrigger[] { new SummonItemTrigger(boss.summon) }, unlocked), anchor);
 			previous = boss.downed;
 			ModBossCount++;
 		}
 		BotDiagnostics.LogWorld($"added {ModBossCount} modded bosses from BossChecklist (Calamity={CalamityLoaded}): "
 			+ string.Join(", ", bosses.Select(boss => $"{Lang.GetNPCNameValue(boss.boss)}@{boss.progression:0.00}")));
-	}
-
-	static Func<bool> TierGate(float progression, List<(float progression, Func<bool> ready)> spine)
-	{
-		Func<bool> gate = null;
-		foreach (var checkpoint in spine)
-		{
-			if (checkpoint.progression > progression + 0.001f)
-				break;
-			gate = checkpoint.ready;
-		}
-		return gate;
 	}
 
 	static Dictionary<string, Dictionary<string, object>> ReadEntries(Mod checklist)
