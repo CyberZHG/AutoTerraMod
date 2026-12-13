@@ -1020,6 +1020,21 @@ public sealed class ScoutTask : BotTask
 			return new Vector2(UnderworldShaftColumn(here) * 16f, (Main.UnderworldLayer + UnderworldDepth) * 16f);
 		if (step.Landmark == Landmark.Temple && knowledge.LandmarkOf(Landmark.Temple) is Point temple)
 			return (TempleEntrance(temple, here) ?? TempleSpot(knowledge, temple)).ToWorldCoordinates(8f, 0f);
+		if (step.Landmark == Landmark.Temple && templeStrategy == CaveDiveStrategy
+			&& knowledge.LandmarkOf(Landmark.Temple) == null
+			&& here.Y >= (int)Main.rockLayer + ShrineDepthBelowRock
+			&& knowledge.SpanOf(Landmark.Jungle) is (int sweepMinX, int sweepMaxX))
+		{
+			int dir = knowledge.JungleSweepDirection == 0 ? 1 : knowledge.JungleSweepDirection;
+			int edge = dir > 0 ? sweepMaxX + SpanMargin : sweepMinX - SpanMargin;
+			if (Math.Abs(edge - here.X) <= JungleEdgeMargin)
+			{
+				dir = -dir;
+				knowledge.JungleSweepDirection = dir;
+				edge = dir > 0 ? sweepMaxX + SpanMargin : sweepMinX - SpanMargin;
+			}
+			return new Vector2(edge * 16f + 8f, here.Y * 16f);
+		}
 		bool jungleCaverns = step.SeekTile == TileID.PlanteraBulb || step.Landmark == Landmark.Temple;
 		JungleSpotMode jungleMode = step.Landmark == Landmark.Temple ? TempleSpotMode() : JungleSpotMode.Farthest;
 		if (jungleCaverns && knowledge.SpanOf(Landmark.Jungle) is var (jungleMinX, jungleMaxX) && CavernJungleSpot(knowledge, here, jungleMinX, jungleMaxX, jungleMode) is Point cavern)
