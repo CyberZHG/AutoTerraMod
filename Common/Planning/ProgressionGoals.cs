@@ -545,12 +545,11 @@ public sealed class BossGoal : ProgressionGoal
 
 	public override bool AppliesTo(Bot bot) => (Bosses.BossCredit.NextChallengeFor(bot.Faction) != null || Bosses.BossRituals.PillarsStanding()) && IsSummoner(bot);
 
-	public override bool IsUrgent(Bot bot) => IsSummoner(bot) && (Bosses.BossRituals.FightsPillars(bot) || NextSiteUnknown(bot));
+	public override bool IsUrgent(Bot bot) => IsSummoner(bot) && (Bosses.BossRituals.FightsPillars(bot) || NextSitePending(bot));
 
-	static bool NextSiteUnknown(Bot bot) =>
+	static bool NextSitePending(Bot bot) =>
 		Bosses.BossCredit.NextChallengeFor(bot.Faction) is { } challenge
-		&& (challenge.Arena ?? challenge.DistantArena) is World.Landmark landmark
-		&& BotWorldSystem.KnowledgeOf(bot.Faction).LandmarkOf(landmark) == null;
+		&& (challenge.Arena ?? challenge.DistantArena) is World.Landmark;
 
 	public override bool IsMet(Bot bot) => Bosses.BossCredit.NextChallengeFor(bot.Faction) == null;
 
