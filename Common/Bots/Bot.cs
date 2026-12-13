@@ -18,7 +18,18 @@ public sealed class Bot
 	{
 		"Alder", "Briar", "Cobble", "Dusk", "Ember", "Flint", "Garnet", "Hollow", "Ivy", "Jasper",
 		"Kestrel", "Loam", "Moss", "Nettle", "Onyx", "Pike", "Quill", "Rowan", "Slate", "Thorn",
-		"Umber", "Vale", "Wren", "Yarrow", "Zinc", "Ash", "Birch", "Clay", "Drift", "Fern"
+		"Umber", "Vale", "Wren", "Yarrow", "Zinc", "Ash", "Birch", "Clay", "Drift", "Fern",
+		"Agate", "Basalt", "Beryl", "Brass", "Bronze", "Chalk", "Chert", "Cinder", "Cobalt", "Copper",
+		"Dolomite", "Feldspar", "Granite", "Gravel", "Grit", "Gypsum", "Marl", "Mica", "Nickel", "Obsidian",
+		"Ochre", "Pewter", "Pumice", "Pyrite", "Quartz", "Sable", "Sand", "Scoria", "Shale", "Soot",
+		"Tin", "Bracken", "Bramble", "Broom", "Burr", "Cedar", "Clover", "Comfrey", "Cress", "Dock",
+		"Elder", "Elm", "Flax", "Gorse", "Heath", "Hemlock", "Juniper", "Larch", "Mallow", "Pine",
+		"Reed", "Rush", "Sedge", "Sorrel", "Spruce", "Sumac", "Tansy", "Teasel", "Thistle", "Vetch",
+		"Yew", "Billow", "Bog", "Brine", "Eddy", "Fen", "Frost", "Gale", "Gloam", "Gust",
+		"Haze", "Marsh", "Mire", "Mist", "Rime", "Ripple", "Shade", "Shoal", "Sleet", "Squall",
+		"Surf", "Tide", "Cairn", "Crag", "Dell", "Dune", "Fallow", "Glen", "Gorge", "Knoll",
+		"Mesa", "Notch", "Peat", "Ridge", "Scree", "Talus", "Turf", "Finch", "Grebe", "Heron",
+		"Lark", "Perch", "Plover", "Rook", "Snipe", "Starling", "Swift", "Thrush", "Vireo", "Osprey"
 	};
 
 	public Bot(int id, int factionId, string name, Personality personality, Player avatar)
