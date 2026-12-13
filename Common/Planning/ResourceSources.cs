@@ -62,7 +62,8 @@ public static class ResourceSources
 		[ItemID.GuideVoodooDoll] = Landmark.Underworld,
 		[ItemID.Stinger] = Landmark.Jungle,
 		[ItemID.ClothierVoodooDoll] = Landmark.Dungeon,
-		[ItemID.LihzahrdPowerCell] = Landmark.Temple
+		[ItemID.LihzahrdPowerCell] = Landmark.Temple,
+		[ItemID.AntlionMandible] = Landmark.Desert
 	};
 
 	static readonly Dictionary<int, NpcSource> RareDrops = new()

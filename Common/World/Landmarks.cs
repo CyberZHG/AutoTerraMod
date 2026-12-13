@@ -13,7 +13,8 @@ public enum Landmark
 	Underworld,
 	Hallow,
 	Ocean,
-	Temple
+	Temple,
+	Desert
 }
 
 public static class Landmarks
@@ -34,6 +35,7 @@ public static class Landmarks
 			TileID.Crimstone or TileID.CrimsonGrass => Landmark.Crimson,
 			TileID.JungleGrass or TileID.Hive => Landmark.Jungle,
 			TileID.SnowBlock or TileID.IceBlock => Landmark.Snow,
+			TileID.Sandstone or TileID.HardenedSand => Landmark.Desert,
 			_ => null
 		};
 	}
