@@ -125,26 +125,33 @@ public static class TempleDoor
 		return found;
 	}
 
-	const int BuriedReach = 80;
+	const int BuriedSearchCells = 30000;
+
+	static bool Unmineable(int x, int y) => Main.tile[x, y].HasTile && Main.tile[x, y].TileType == TileID.LihzahrdBrick;
 
 	static Entrance BuriedEntrance(Point door)
 	{
 		foreach (int side in new[] { -1, 1 })
 		{
-			int baseY = door.Y + DoorHeight - 1;
-			if (!WorldGen.InWorld(door.X + side, baseY, 10) || Main.tile[door.X + side, baseY].WallType == WallID.LihzahrdBrickUnsafe)
+			var start = new Point(door.X + side, door.Y + DoorHeight - 1);
+			if (!WorldGen.InWorld(start.X, start.Y, 10) || Unmineable(start.X, start.Y))
 				continue;
-			var mouth = new Point(door.X + side, baseY);
-			for (int step = 1; step <= BuriedReach; step++)
+			var seen = new HashSet<Point> { start };
+			var queue = new Queue<Point>();
+			queue.Enqueue(start);
+			while (queue.Count > 0 && seen.Count < BuriedSearchCells)
 			{
-				var probe = new Point(door.X + side * step, baseY);
-				if (!WorldGen.InWorld(probe.X, probe.Y, 10) || Main.tile[probe.X, probe.Y].WallType == WallID.LihzahrdBrickUnsafe)
-					break;
-				mouth = probe;
-				if (!TileQuery.IsSolid(probe.X, probe.Y) && TileQuery.IsSolid(probe.X, probe.Y + 1))
-					break;
+				var tile = queue.Dequeue();
+				if (Main.tile[tile.X, tile.Y].WallType != WallID.LihzahrdBrickUnsafe && !TileQuery.IsSolid(tile.X, tile.Y))
+					return new Entrance(tile, side, seen);
+				foreach (var (dx, dy) in Neighbors)
+				{
+					var next = new Point(tile.X + dx, tile.Y + dy);
+					if (!WorldGen.InWorld(next.X, next.Y, 10) || next.X == door.X && next.Y >= door.Y && next.Y < door.Y + DoorHeight || Unmineable(next.X, next.Y) || !seen.Add(next))
+						continue;
+					queue.Enqueue(next);
+				}
 			}
-			return new Entrance(mouth, side, new HashSet<Point> { new(door.X + side, door.Y), new(door.X + side, door.Y + 1), new(door.X + side, baseY) });
 		}
 		return null;
 	}
