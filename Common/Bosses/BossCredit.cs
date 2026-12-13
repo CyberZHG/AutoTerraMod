@@ -102,7 +102,10 @@ public sealed class BossCredit : GlobalNPC
 	{
 		if (BossCatalog.IsBossAlive(challenge))
 			return false;
-		CheckCalibration(challenge, over: true);
+		if (HeadWasKilled(challenge) && damageByFight.ContainsKey(challenge.BossType))
+			AwardCredit(challenge);
+		else
+			CheckCalibration(challenge, over: true);
 		summoners.Remove(challenge.BossType);
 		damageByFight.Remove(challenge.BossType);
 		fightersByFight.Remove(challenge.BossType);
@@ -385,6 +388,14 @@ public sealed class BossCredit : GlobalNPC
 		(killed ??= killedParts[challenge.BossType] = new HashSet<int>()).Add(npc.type);
 		if (OtherPartsAlive(challenge, npc) || !AllSpawnedPartsKilled(challenge) || !damageByFight.ContainsKey(challenge.BossType))
 			return;
+		AwardCredit(challenge);
+	}
+
+	static bool HeadWasKilled(BossChallenge challenge) =>
+		killedParts.TryGetValue(challenge.BossType, out var killed) && killed.Contains(challenge.BossType);
+
+	static void AwardCredit(BossChallenge challenge)
+	{
 		spawnedParts.Remove(challenge.BossType);
 		killedParts.Remove(challenge.BossType);
 		EnsureDownedFlag(challenge);
