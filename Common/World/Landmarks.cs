@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Terraria;
 using Terraria.ID;
 
@@ -14,7 +15,48 @@ public enum Landmark
 	Hallow,
 	Ocean,
 	Temple,
-	Desert
+	Desert,
+	SulphurousSea
+}
+
+public static class CalamityBiomes
+{
+	static readonly (string item, Landmark land)[] Wanted =
+	{
+		("Sulphurous Sand", Landmark.SulphurousSea)
+	};
+
+	public static readonly Dictionary<int, Landmark> TileLandmarks = new();
+	public static readonly Dictionary<int, Landmark> ItemGrounds = new();
+
+	public static void Reset()
+	{
+		TileLandmarks.Clear();
+		ItemGrounds.Clear();
+	}
+
+	public static void Resolve()
+	{
+		Reset();
+		foreach (var (name, land) in Wanted)
+		{
+			int item = FindModItem(name);
+			if (item < 0)
+				continue;
+			ItemGrounds[item] = land;
+			int tile = ContentSamples.ItemsByType[item].createTile;
+			if (tile >= 0)
+				TileLandmarks[tile] = land;
+		}
+	}
+
+	static int FindModItem(string name)
+	{
+		foreach (int type in ContentSamples.ItemsByType.Keys)
+			if (type >= ItemID.Count && Lang.GetItemNameValue(type) == name)
+				return type;
+		return -1;
+	}
 }
 
 public static class Landmarks
@@ -27,6 +69,8 @@ public static class Landmarks
 			return Landmark.Dungeon;
 		if (WorldGen.oceanDepths(x, y) && tileType is TileID.Sand or TileID.ShellPile)
 			return Landmark.Ocean;
+		if (CalamityBiomes.TileLandmarks.TryGetValue(tileType, out var calamity))
+			return calamity;
 		return tileType switch
 		{
 			TileID.LihzahrdBrick => Landmark.Temple,

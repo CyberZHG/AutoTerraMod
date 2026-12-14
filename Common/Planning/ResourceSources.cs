@@ -79,12 +79,14 @@ public static class ResourceSources
 
 	public static void Warm()
 	{
+		World.CalamityBiomes.Resolve();
 		tileSources ??= BuildTileSources();
 		npcSources ??= BuildNpcSources();
 	}
 
 	public static void Reset()
 	{
+		World.CalamityBiomes.Reset();
 		soulSources.Clear();
 		tileSources = null;
 		npcSources = null;
@@ -148,7 +150,7 @@ public static class ResourceSources
 		Add(ItemID.Hive, TileID.Hive);
 		Add(ItemID.DirtBlock, TileID.Grass);
 		Add(ItemID.MudBlock, TileID.JungleGrass);
-		return tilesByItem.ToDictionary(entry => entry.Key, entry => new TileSource(entry.Value, false, Ground: TileGrounds.TryGetValue(entry.Key, out var ground) ? ground : null) { Cavern = HiveItems.Contains(entry.Key) });
+		return tilesByItem.ToDictionary(entry => entry.Key, entry => new TileSource(entry.Value, false, Ground: GroundFor(entry.Key)) { Cavern = HiveItems.Contains(entry.Key) });
 	}
 
 	static readonly Dictionary<int, Landmark> TileGrounds = new()
@@ -158,6 +160,11 @@ public static class ResourceSources
 		[ItemID.Hive] = Landmark.Jungle,
 		[ItemID.HoneyBlock] = Landmark.Jungle
 	};
+
+	static Landmark? GroundFor(int itemType) =>
+		TileGrounds.TryGetValue(itemType, out var ground) ? ground
+		: World.CalamityBiomes.ItemGrounds.TryGetValue(itemType, out var calamity) ? calamity
+		: null;
 
 	static readonly HashSet<int> HiveItems = new() { ItemID.Hive, ItemID.HoneyBlock };
 
