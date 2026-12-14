@@ -1057,7 +1057,7 @@ public sealed class HellProtectionGoal : ProgressionGoal
 
 	public override string Describe() => "HellProtection";
 
-	public override bool AppliesTo(Bot bot) => Bosses.BossRituals.PreparingForWall(bot.Faction) && Held(bot) < RestockTo;
+	public override bool AppliesTo(Bot bot) => (Bosses.BossRituals.PreparingForWall(bot.Faction) || bot.CenterTile.Y >= Main.UnderworldLayer) && Held(bot) < RestockTo;
 
 	public override bool IsMet(Bot bot) => Held(bot) >= RestockTo;
 
