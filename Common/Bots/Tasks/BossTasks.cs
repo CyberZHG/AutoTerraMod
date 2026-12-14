@@ -1031,7 +1031,9 @@ public sealed class ScoutTask : BotTask
 			int edge = seaDir > 0 ? Main.maxTilesX - OceanProbeInset : OceanProbeInset;
 			knowledge.ScoutDirection = seaDir;
 			int next = seaDir > 0 ? Math.Min(here.X + SurfaceLeg, edge) : Math.Max(here.X - SurfaceLeg, edge);
-			return new Vector2(next * 16f, (TileQuery.SurfaceY(next) - 2) * 16f);
+			int surfaceY = TileQuery.SurfaceY(next);
+			int seaY = CalamityBiomes.NearSea(next) ? Math.Min(surfaceY + SeaFloorProbe, Main.UnderworldLayer - 1) : surfaceY - 2;
+			return new Vector2(next * 16f, seaY * 16f);
 		}
 		bool jungleCaverns = step.SeekTile == TileID.PlanteraBulb || step.Landmark == Landmark.Temple;
 		JungleSpotMode jungleMode = step.Landmark == Landmark.Temple ? TempleSpotMode() : JungleSpotMode.Farthest;
@@ -1113,6 +1115,7 @@ public sealed class ScoutTask : BotTask
 
 	const int ShoreSlack = 10;
 	const int OceanProbeInset = 90;
+	const int SeaFloorProbe = 60;
 
 	public static int? UnsurveyedColumn(Factions.FactionKnowledge knowledge, int fromX, int direction)
 	{
