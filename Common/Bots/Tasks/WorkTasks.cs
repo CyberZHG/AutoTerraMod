@@ -671,16 +671,20 @@ public sealed class GatherTask : BotTask
 		{
 			if (knowledge.NearestKnown(here, Tiles.TileTypes, unreachable, int.MaxValue) is Point knownOre)
 				return knownOre.ToWorldCoordinates();
-			if (knowledge.LandmarkOf(Landmark.BrimstoneCrag) is Point crag)
+			int cragY = Math.Min(Main.UnderworldLayer + Grounds.CragDepth, Main.maxTilesY - 8);
+			if (knowledge.SpanOf(Landmark.BrimstoneCrag) is var (cragMin, cragMax))
 			{
-				bool westBody = crag.X < Main.maxTilesX / 2;
-				if (westBody ? here.X > crag.X : here.X < crag.X)
-					prospectDirection = westBody ? -1 : 1;
+				if (here.X < cragMin)
+					prospectDirection = 1;
+				else if (here.X > cragMax)
+					prospectDirection = -1;
+				else if (here.X + prospectDirection * ProspectDepthTiles < cragMin || here.X + prospectDirection * ProspectDepthTiles > cragMax)
+					prospectDirection = -prospectDirection;
+				return new Vector2(Utils.Clamp(here.X + prospectDirection * ProspectDepthTiles, cragMin, cragMax) * 16f, cragY * 16f);
 			}
 			int cragNext = here.X + prospectDirection * ProspectDepthTiles;
 			if (cragNext < 50 || cragNext > Main.maxTilesX - 50)
 				prospectDirection = -prospectDirection;
-			int cragY = Math.Min(Main.UnderworldLayer + Grounds.CragDepth, Main.maxTilesY - 8);
 			return new Vector2(Utils.Clamp(here.X + prospectDirection * ProspectDepthTiles, 50, Main.maxTilesX - 50) * 16f, cragY * 16f);
 		}
 		if (Tiles.Ground == Landmark.Underworld)

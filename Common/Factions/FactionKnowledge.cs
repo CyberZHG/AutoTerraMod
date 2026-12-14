@@ -96,6 +96,8 @@ public sealed class FactionKnowledge
 				continue;
 			if (kind == Landmark.BrimstoneCrag && entry.GetInt("maxX") - entry.GetInt("minX") > Main.maxTilesX / 4)
 				continue;
+			if (kind == Landmark.BrimstoneCrag && Main.dungeonX > 0 && (lx < Main.maxTilesX / 2) != (Main.dungeonX < Main.maxTilesX / 2))
+				continue;
 			landmarks[kind] = new Point(lx, entry.GetInt("y"));
 			landmarkSpans[kind] = (entry.GetInt("minX"), entry.GetInt("maxX"));
 		}

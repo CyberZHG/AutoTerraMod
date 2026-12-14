@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using AutoTerraMod.Common.Factions;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -11,7 +12,15 @@ public static class Grounds
 	const int SurfaceBand = 60;
 	public const int UnderworldDepth = 60;
 	public const int CragDepth = 120;
-	const int CragColumnReach = 30;
+	const int CragApproachDepth = 20;
+
+	static int CragDescentColumn(int fromX)
+	{
+		var shaft = Common.Systems.BotWorldSystem.Factions.Select(faction => faction.Hellevator)
+			.Where(candidate => candidate is { IsComplete: true })
+			.MinBy(candidate => Math.Abs(candidate.RopeX - fromX));
+		return shaft?.RopeX ?? fromX;
+	}
 
 	public static bool IsInside(FactionKnowledge knowledge, Landmark ground, Point tile)
 	{
@@ -379,10 +388,9 @@ public static class Grounds
 			case Landmark.Underworld:
 				return new Vector2(from.X * 16f, (Main.UnderworldLayer + UnderworldDepth) * 16f);
 			case Landmark.BrimstoneCrag:
-				int cragX = (minX + maxX) / 2;
-				return Math.Abs(from.X - cragX) > CragColumnReach
-					? new Vector2(cragX * 16f, (TileQuery.SurfaceY(cragX) - 2) * 16f)
-					: new Vector2(cragX * 16f, Math.Min(Math.Max(anchor.Y, Main.UnderworldLayer + CragDepth), Main.maxTilesY - 6) * 16f);
+				if (from.Y < Main.UnderworldLayer)
+					return new Vector2(CragDescentColumn(from.X) * 16f, Math.Min(Main.UnderworldLayer + CragApproachDepth, Main.maxTilesY - 6) * 16f);
+				return new Vector2(Utils.Clamp(from.X, minX, maxX) * 16f, Math.Min(Math.Max(anchor.Y, Main.UnderworldLayer + CragDepth), Main.maxTilesY - 6) * 16f);
 			case Landmark.Dungeon:
 				if (Main.dungeonX > 0 && !InsideDungeon(from) && Math.Abs(from.X - Main.dungeonX) + Math.Abs(from.Y - Main.dungeonY) > DungeonDoorstep)
 					return (StandingSpotNear(new Point(Main.dungeonX, Main.dungeonY)) ?? new Point(Main.dungeonX, Main.dungeonY)).ToWorldCoordinates(8f, 0f);
