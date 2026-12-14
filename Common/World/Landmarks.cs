@@ -21,9 +21,11 @@ public enum Landmark
 
 public static class CalamityBiomes
 {
+	const string CalamityMod = "CalamityMod";
+
 	static readonly (string item, Landmark land)[] Wanted =
 	{
-		("Sulphurous Sand", Landmark.SulphurousSea)
+		("SulphurousSand", Landmark.SulphurousSea)
 	};
 
 	public static readonly Dictionary<int, Landmark> TileLandmarks = new();
@@ -50,10 +52,10 @@ public static class CalamityBiomes
 		}
 	}
 
-	static int FindModItem(string name)
+	static int FindModItem(string internalName)
 	{
-		foreach (int type in ContentSamples.ItemsByType.Keys)
-			if (type >= ItemID.Count && Lang.GetItemNameValue(type) == name)
+		foreach (var (type, sample) in ContentSamples.ItemsByType)
+			if (type >= ItemID.Count && sample.ModItem is { } mod && mod.Mod.Name == CalamityMod && mod.Name == internalName)
 				return type;
 		return -1;
 	}
