@@ -1025,6 +1025,21 @@ public sealed class ScoutTask : BotTask
 			return new Vector2(UnderworldShaftColumn(here) * 16f, (Main.UnderworldLayer + UnderworldDepth) * 16f);
 		if (step.Landmark == Landmark.Temple && knowledge.LandmarkOf(Landmark.Temple) is Point temple)
 			return (TempleEntrance(temple, here) ?? TempleSpot(knowledge, temple)).ToWorldCoordinates(8f, 0f);
+		if (step.Landmark == Landmark.BrimstoneCrag && knowledge.LandmarkOf(Landmark.BrimstoneCrag) == null)
+		{
+			int floorY = Main.UnderworldLayer + UnderworldDepth;
+			if (here.Y < Main.UnderworldLayer)
+				return new Vector2(UnderworldShaftColumn(here) * 16f, floorY * 16f);
+			int cragDir = knowledge.ScoutDirection != 0 ? knowledge.ScoutDirection : (here.X < Main.maxTilesX / 2 ? 1 : -1);
+			int cragNext = here.X + cragDir * SurfaceLeg;
+			if (cragNext < WorldEdgeMargin || cragNext > Main.maxTilesX - WorldEdgeMargin)
+			{
+				cragDir = -cragDir;
+				cragNext = here.X + cragDir * SurfaceLeg;
+			}
+			knowledge.ScoutDirection = cragDir;
+			return new Vector2(Utils.Clamp(cragNext, WorldEdgeMargin, Main.maxTilesX - WorldEdgeMargin) * 16f, floorY * 16f);
+		}
 		if (step.Landmark == Landmark.SulphurousSea && knowledge.LandmarkOf(Landmark.SulphurousSea) == null)
 		{
 			int seaDir = Main.dungeonX > Main.maxTilesX / 2 ? 1 : -1;

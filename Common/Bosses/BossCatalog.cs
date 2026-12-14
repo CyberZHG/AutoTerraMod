@@ -95,7 +95,7 @@ public sealed record BossChallenge(int BossType, int[] Parts, Func<bool> IsDefea
 		Landmark.Corruption => player.ZoneCorrupt,
 		Landmark.Crimson => player.ZoneCrimson,
 		Landmark.Jungle => player.ZoneJungle,
-		Landmark.Underworld => player.ZoneUnderworldHeight,
+		Landmark.Underworld or Landmark.BrimstoneCrag => player.ZoneUnderworldHeight,
 		Landmark.Hallow => player.ZoneHallow,
 		Landmark.Ocean => player.ZoneBeach,
 		Landmark.Temple => player.ZoneLihzhardTemple,

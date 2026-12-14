@@ -17,6 +17,8 @@ public static class Grounds
 		{
 			case Landmark.Underworld:
 				return tile.Y >= Main.UnderworldLayer;
+			case Landmark.BrimstoneCrag:
+				return tile.Y >= Main.UnderworldLayer && knowledge.SpanOf(ground) is var (cragMin, cragMax) && tile.X >= cragMin && tile.X <= cragMax;
 			case Landmark.Dungeon:
 				return knowledge.LandmarkOf(ground) is Point entrance && Vector2.Distance(entrance.ToVector2(), tile.ToVector2()) < DungeonRange;
 			case Landmark.Temple:
@@ -374,6 +376,8 @@ public static class Grounds
 		{
 			case Landmark.Underworld:
 				return new Vector2(from.X * 16f, (Main.UnderworldLayer + UnderworldDepth) * 16f);
+			case Landmark.BrimstoneCrag:
+				return new Vector2(Utils.Clamp(from.X, minX, maxX) * 16f, Math.Max(anchor.Y, Main.UnderworldLayer + UnderworldDepth) * 16f);
 			case Landmark.Dungeon:
 				if (Main.dungeonX > 0 && !InsideDungeon(from) && Math.Abs(from.X - Main.dungeonX) + Math.Abs(from.Y - Main.dungeonY) > DungeonDoorstep)
 					return (StandingSpotNear(new Point(Main.dungeonX, Main.dungeonY)) ?? new Point(Main.dungeonX, Main.dungeonY)).ToWorldCoordinates(8f, 0f);

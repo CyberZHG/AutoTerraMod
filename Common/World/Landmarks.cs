@@ -16,7 +16,8 @@ public enum Landmark
 	Ocean,
 	Temple,
 	Desert,
-	SulphurousSea
+	SulphurousSea,
+	BrimstoneCrag
 }
 
 public static class CalamityBiomes
@@ -41,7 +42,7 @@ public static class CalamityBiomes
 			("StormlionMandible", Landmark.Desert),
 			("BlightedGel", Landmarks.WorldEvil),
 			("EssenceofHavoc", Landmark.Underworld),
-			("InfernalSuevite", Landmark.Underworld),
+			("InfernalSuevite", Landmark.BrimstoneCrag),
 			("CryonicOre", Landmark.Snow),
 			("PerennialOre", Landmark.Hallow)
 		};
@@ -72,14 +73,19 @@ public static class Landmarks
 {
 	public static Landmark? Classify(int x, int y, int tileType)
 	{
+		if (CalamityBiomes.TileLandmarks.TryGetValue(tileType, out var calamity))
+			return calamity switch
+			{
+				Landmark.SulphurousSea => CalamityBiomes.NearSea(x) ? calamity : null,
+				Landmark.BrimstoneCrag => y >= Main.UnderworldLayer ? calamity : null,
+				_ => calamity
+			};
 		if (y >= Main.UnderworldLayer)
 			return Landmark.Underworld;
 		if (Main.tileDungeon[tileType])
 			return Landmark.Dungeon;
 		if (WorldGen.oceanDepths(x, y) && tileType is TileID.Sand or TileID.ShellPile)
 			return Landmark.Ocean;
-		if (CalamityBiomes.TileLandmarks.TryGetValue(tileType, out var calamity))
-			return calamity == Landmark.SulphurousSea && !CalamityBiomes.NearSea(x) ? null : calamity;
 		return tileType switch
 		{
 			TileID.LihzahrdBrick => Landmark.Temple,
