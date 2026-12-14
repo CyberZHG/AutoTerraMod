@@ -1027,10 +1027,10 @@ public sealed class ScoutTask : BotTask
 			return (TempleEntrance(temple, here) ?? TempleSpot(knowledge, temple)).ToWorldCoordinates(8f, 0f);
 		if (step.Landmark == Landmark.BrimstoneCrag && knowledge.LandmarkOf(Landmark.BrimstoneCrag) == null)
 		{
-			int floorY = Main.UnderworldLayer + UnderworldDepth;
+			int floorY = Math.Min(Main.UnderworldLayer + CragSweepDepth, Main.maxTilesY - 6);
 			if (here.Y < Main.UnderworldLayer)
 				return new Vector2(UnderworldShaftColumn(here) * 16f, floorY * 16f);
-			int cragDir = knowledge.ScoutDirection != 0 ? knowledge.ScoutDirection : (here.X < Main.maxTilesX / 2 ? 1 : -1);
+			int cragDir = knowledge.ScoutDirection != 0 ? knowledge.ScoutDirection : (Main.dungeonX > Main.maxTilesX / 2 ? -1 : 1);
 			int cragNext = here.X + cragDir * SurfaceLeg;
 			if (cragNext < WorldEdgeMargin || cragNext > Main.maxTilesX - WorldEdgeMargin)
 			{
@@ -1131,6 +1131,7 @@ public sealed class ScoutTask : BotTask
 	const int ShoreSlack = 10;
 	const int OceanProbeInset = 90;
 	const int SeaFloorProbe = 60;
+	const int CragSweepDepth = 45;
 
 	public static int? UnsurveyedColumn(Factions.FactionKnowledge knowledge, int fromX, int direction)
 	{

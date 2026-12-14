@@ -496,7 +496,8 @@ public sealed class GatherTask : BotTask
 	public override void Start()
 	{
 		base.Start();
-		target = null;
+		if (!TargetStillValid())
+			target = null;
 		prospectTarget = null;
 		searchCooldown = 0;
 		prospectDirection = Main.rand.NextBool() ? 1 : -1;
@@ -591,6 +592,8 @@ public sealed class GatherTask : BotTask
 				return tile;
 			rejected.Add(tile);
 		}
+		if (Tiles.Ground == Landmark.BrimstoneCrag)
+			return WorldScan.NearestBuriedTile(origin, CragSenseRadius, Tiles.TileTypes, accept, unreachable, CragSenseStride);
 		if (!SensesBuriedOre)
 			return null;
 		return Tiles.TileTypes.Contains(TileID.Hive)
@@ -600,6 +603,8 @@ public sealed class GatherTask : BotTask
 
 	const int BuriedSenseAfterTicks = 2 * 60 * 60;
 	const int BuriedSenseRadius = 50;
+	const int CragSenseRadius = 160;
+	const int CragSenseStride = 2;
 	const int HiveSenseRadius = 200;
 	const int HiveSenseStride = 4;
 
@@ -618,7 +623,7 @@ public sealed class GatherTask : BotTask
 		var knowledge = BotWorldSystem.KnowledgeOf(Bot.Faction);
 		bool inside = Tiles.Cavern ? InsideCavern(knowledge, Bot.CenterTile) : Tiles.Ground is Landmark home && Grounds.IsInside(knowledge, home, Bot.CenterTile);
 		bool farGround = Tiles.Ground is Landmark && (!inside || Vector2.Distance(Bot.Center, destination) > FarProspectPixels);
-		bool moving = DeepOre() || Tiles.Ground == Landmark.Underworld || farGround ? TravelOrTunnel(destination, 32f) : MoveToward(destination);
+		bool moving = DeepOre() || Tiles.Ground is Landmark.Underworld or Landmark.BrimstoneCrag || farGround ? TravelOrTunnel(destination, 32f) : MoveToward(destination);
 		if (moving)
 			return;
 		prospectDirection = -prospectDirection;
@@ -662,6 +667,22 @@ public sealed class GatherTask : BotTask
 			return deep;
 		if (!Tiles.Cavern && Tiles.Ground is Landmark ground && !Grounds.IsInside(knowledge, ground, here) && Grounds.PickSpot(knowledge, ground, here) is Vector2 spot)
 			return spot;
+		if (Tiles.Ground == Landmark.BrimstoneCrag)
+		{
+			if (knowledge.NearestKnown(here, Tiles.TileTypes, unreachable, int.MaxValue) is Point knownOre)
+				return knownOre.ToWorldCoordinates();
+			if (knowledge.LandmarkOf(Landmark.BrimstoneCrag) is Point crag)
+			{
+				bool westBody = crag.X < Main.maxTilesX / 2;
+				if (westBody ? here.X > crag.X : here.X < crag.X)
+					prospectDirection = westBody ? -1 : 1;
+			}
+			int cragNext = here.X + prospectDirection * ProspectDepthTiles;
+			if (cragNext < 50 || cragNext > Main.maxTilesX - 50)
+				prospectDirection = -prospectDirection;
+			int cragY = Math.Min(Main.UnderworldLayer + Grounds.CragDepth, Main.maxTilesY - 8);
+			return new Vector2(Utils.Clamp(here.X + prospectDirection * ProspectDepthTiles, 50, Main.maxTilesX - 50) * 16f, cragY * 16f);
+		}
 		if (Tiles.Ground == Landmark.Underworld)
 		{
 			int next = here.X + prospectDirection * ProspectDepthTiles;

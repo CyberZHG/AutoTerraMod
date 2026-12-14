@@ -56,7 +56,16 @@ public static class CalamityBiomes
 			if (tile >= 0)
 				TileLandmarks[tile] = land;
 		}
+		foreach (var tileName in new[] { "BrimstoneSlag", "InfernalSuevite" })
+		{
+			int tile = FindModTile(tileName);
+			if (tile >= 0)
+				TileLandmarks[tile] = Landmark.BrimstoneCrag;
+		}
 	}
+
+	static int FindModTile(string internalName) =>
+		Terraria.ModLoader.ModContent.TryFind<Terraria.ModLoader.ModTile>(CalamityMod, internalName, out var modTile) ? modTile.Type : -1;
 
 	public static bool NearSea(int x) => x < Main.maxTilesX / 5 || x > Main.maxTilesX - Main.maxTilesX / 5;
 
