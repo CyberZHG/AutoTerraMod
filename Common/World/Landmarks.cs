@@ -23,11 +23,6 @@ public static class CalamityBiomes
 {
 	const string CalamityMod = "CalamityMod";
 
-	static readonly (string item, Landmark land)[] Wanted =
-	{
-		("SulphurousSand", Landmark.SulphurousSea)
-	};
-
 	public static readonly Dictionary<int, Landmark> TileLandmarks = new();
 	public static readonly Dictionary<int, Landmark> ItemGrounds = new();
 
@@ -40,7 +35,17 @@ public static class CalamityBiomes
 	public static void Resolve()
 	{
 		Reset();
-		foreach (var (name, land) in Wanted)
+		var wanted = new (string item, Landmark land)[]
+		{
+			("SulphurousSand", Landmark.SulphurousSea),
+			("StormlionMandible", Landmark.Desert),
+			("BlightedGel", Landmarks.WorldEvil),
+			("EssenceofHavoc", Landmark.Underworld),
+			("InfernalSuevite", Landmark.Underworld),
+			("CryonicOre", Landmark.Snow),
+			("PerennialOre", Landmark.Hallow)
+		};
+		foreach (var (name, land) in wanted)
 		{
 			int item = FindModItem(name);
 			if (item < 0)

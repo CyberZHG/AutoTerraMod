@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using AutoTerraMod.Common.Bots;
+using AutoTerraMod.Common.Planning;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -107,6 +108,83 @@ public sealed class ModBosses : ModSystem
 		}
 		BotDiagnostics.LogWorld($"added {ModBossCount} modded bosses from BossChecklist (Calamity={CalamityLoaded}): "
 			+ string.Join(", ", bosses.Select(boss => $"{Lang.GetNPCNameValue(boss.boss)}@{boss.progression:0.00}")));
+		if (CalamityLoaded && BotDiagnostics.Enabled)
+			AuditSummonMaterials();
+	}
+
+	static void AuditSummonMaterials()
+	{
+		ResourceSources.Warm();
+		BotDiagnostics.LogWorld("=== SUMMON MATERIAL AUDIT (Calamity bosses) ===");
+		foreach (var challenge in BossCatalog.Challenges.Where(c => c.BossType >= NPCID.Count))
+		{
+			foreach (var trigger in challenge.Triggers.OfType<SummonItemTrigger>())
+			{
+				var leaves = new HashSet<int>();
+				var visited = new HashSet<int>();
+				CollectLeaves(trigger.Item, leaves, visited, 0);
+				foreach (int mat in leaves)
+				{
+					string flag = ClassifyMaterial(mat);
+					if (flag != null)
+						BotDiagnostics.LogWorld($"[{challenge.Name}] summon {ItemName(trigger.Item)} <- {flag}");
+				}
+			}
+		}
+		BotDiagnostics.LogWorld("=== END SUMMON MATERIAL AUDIT ===");
+	}
+
+	static void CollectLeaves(int item, HashSet<int> leaves, HashSet<int> visited, int depth)
+	{
+		if (item <= 0 || depth > 8 || !visited.Add(item))
+			return;
+		if (ResourceSources.For(item) != null)
+		{
+			leaves.Add(item);
+			return;
+		}
+		var recipes = RecipeIndex.For(item);
+		if (recipes.Count == 0)
+		{
+			leaves.Add(item);
+			return;
+		}
+		foreach (var recipe in recipes)
+			foreach (var ingredient in recipe.requiredItem)
+				CollectLeaves(ingredient.type, leaves, visited, depth + 1);
+	}
+
+	static string ClassifyMaterial(int item)
+	{
+		var source = ResourceSources.For(item);
+		switch (source)
+		{
+			case NpcSource npc when npc.Ground == null && !npc.Critter && !npc.Sky:
+				return $"MOB-DROP NO GROUND: {ItemName(item)} from [{string.Join(",", npc.NpcTypes.Select(Lang.GetNPCNameValue))}] biomes=[{BiomeKeysOf(npc.NpcTypes)}]";
+			case TileSource tile when tile.Ground == null && item >= ItemID.Count:
+				return $"MODDED TILE NO GROUND: {ItemName(item)} (createTile {tile.TileTypes.FirstOrDefault()})";
+			case null when RecipeIndex.For(item).Count == 0:
+				return $"UNOBTAINABLE (no source, no recipe): {ItemName(item)}";
+			default:
+				return null;
+		}
+	}
+
+	static string ItemName(int item) =>
+		$"{Lang.GetItemNameValue(item)}#{item}[{(item >= ItemID.Count && ContentSamples.ItemsByType.TryGetValue(item, out var s) ? s.ModItem?.Name : "vanilla")}]";
+
+	static string BiomeKeysOf(IEnumerable<int> npcTypes)
+	{
+		var keys = new HashSet<string>();
+		foreach (int npcType in npcTypes)
+		{
+			var entry = Main.BestiaryDB.FindEntryByNPCID(npcType);
+			if (entry?.Info == null)
+				continue;
+			foreach (var element in entry.Info.OfType<Terraria.GameContent.Bestiary.SpawnConditionBestiaryInfoElement>())
+				keys.Add(element.GetDisplayNameKey());
+		}
+		return string.Join("|", keys);
 	}
 
 	static Dictionary<string, Dictionary<string, object>> ReadEntries(Mod checklist)

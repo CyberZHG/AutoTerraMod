@@ -123,7 +123,11 @@ public static class ResourceSources
 		npcSources ??= BuildNpcSources();
 		if (!npcSources.TryGetValue(itemType, out var npcSource))
 			return null;
-		return HuntingGrounds.TryGetValue(itemType, out var ground) ? npcSource with { Ground = ground } : npcSource;
+		if (HuntingGrounds.TryGetValue(itemType, out var ground))
+			return npcSource with { Ground = ground };
+		if (World.CalamityBiomes.ItemGrounds.TryGetValue(itemType, out var calamity))
+			return npcSource with { Ground = calamity };
+		return npcSource;
 	}
 
 	static TileSource ForageSource(int itemType, int tileType) =>
