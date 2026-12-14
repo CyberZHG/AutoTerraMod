@@ -1027,8 +1027,11 @@ public sealed class ScoutTask : BotTask
 			return (TempleEntrance(temple, here) ?? TempleSpot(knowledge, temple)).ToWorldCoordinates(8f, 0f);
 		if (step.Landmark == Landmark.SulphurousSea && knowledge.LandmarkOf(Landmark.SulphurousSea) == null)
 		{
-			int edge = Main.dungeonX > Main.maxTilesX / 2 ? Main.maxTilesX - OceanProbeInset : OceanProbeInset;
-			return new Vector2(edge * 16f, (TileQuery.SurfaceY(edge) - 2) * 16f);
+			int seaDir = Main.dungeonX > Main.maxTilesX / 2 ? 1 : -1;
+			int edge = seaDir > 0 ? Main.maxTilesX - OceanProbeInset : OceanProbeInset;
+			knowledge.ScoutDirection = seaDir;
+			int next = seaDir > 0 ? Math.Min(here.X + SurfaceLeg, edge) : Math.Max(here.X - SurfaceLeg, edge);
+			return new Vector2(next * 16f, (TileQuery.SurfaceY(next) - 2) * 16f);
 		}
 		bool jungleCaverns = step.SeekTile == TileID.PlanteraBulb || step.Landmark == Landmark.Temple;
 		JungleSpotMode jungleMode = step.Landmark == Landmark.Temple ? TempleSpotMode() : JungleSpotMode.Farthest;

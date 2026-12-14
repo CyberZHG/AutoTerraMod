@@ -91,7 +91,10 @@ public sealed class FactionKnowledge
 		foreach (var entry in tag.GetList<TagCompound>("landmarks"))
 		{
 			var kind = (Landmark)entry.GetInt("kind");
-			landmarks[kind] = new Point(entry.GetInt("x"), entry.GetInt("y"));
+			int lx = entry.GetInt("x");
+			if (kind == Landmark.SulphurousSea && !World.CalamityBiomes.NearSea(lx))
+				continue;
+			landmarks[kind] = new Point(lx, entry.GetInt("y"));
 			landmarkSpans[kind] = (entry.GetInt("minX"), entry.GetInt("maxX"));
 		}
 	}

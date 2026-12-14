@@ -52,6 +52,8 @@ public static class CalamityBiomes
 		}
 	}
 
+	public static bool NearSea(int x) => x < Main.maxTilesX / 5 || x > Main.maxTilesX - Main.maxTilesX / 5;
+
 	static int FindModItem(string internalName)
 	{
 		foreach (var (type, sample) in ContentSamples.ItemsByType)
@@ -72,7 +74,7 @@ public static class Landmarks
 		if (WorldGen.oceanDepths(x, y) && tileType is TileID.Sand or TileID.ShellPile)
 			return Landmark.Ocean;
 		if (CalamityBiomes.TileLandmarks.TryGetValue(tileType, out var calamity))
-			return calamity;
+			return calamity == Landmark.SulphurousSea && !CalamityBiomes.NearSea(x) ? null : calamity;
 		return tileType switch
 		{
 			TileID.LihzahrdBrick => Landmark.Temple,
