@@ -1025,6 +1025,11 @@ public sealed class ScoutTask : BotTask
 			return new Vector2(UnderworldShaftColumn(here) * 16f, (Main.UnderworldLayer + UnderworldDepth) * 16f);
 		if (step.Landmark == Landmark.Temple && knowledge.LandmarkOf(Landmark.Temple) is Point temple)
 			return (TempleEntrance(temple, here) ?? TempleSpot(knowledge, temple)).ToWorldCoordinates(8f, 0f);
+		if (step.Landmark == Landmark.SulphurousSea && knowledge.LandmarkOf(Landmark.SulphurousSea) == null)
+		{
+			int edge = Main.dungeonX > Main.maxTilesX / 2 ? Main.maxTilesX - OceanProbeInset : OceanProbeInset;
+			return new Vector2(edge * 16f, (TileQuery.SurfaceY(edge) - 2) * 16f);
+		}
 		bool jungleCaverns = step.SeekTile == TileID.PlanteraBulb || step.Landmark == Landmark.Temple;
 		JungleSpotMode jungleMode = step.Landmark == Landmark.Temple ? TempleSpotMode() : JungleSpotMode.Farthest;
 		if (jungleCaverns && knowledge.SpanOf(Landmark.Jungle) is var (jungleMinX, jungleMaxX) && CavernJungleSpot(knowledge, here, jungleMinX, jungleMaxX, jungleMode) is Point cavern)
@@ -1104,6 +1109,7 @@ public sealed class ScoutTask : BotTask
 		direction > 0 ? x >= Main.maxTilesX - WorldGen.beachDistance - ShoreSlack : x <= WorldGen.beachDistance + ShoreSlack;
 
 	const int ShoreSlack = 10;
+	const int OceanProbeInset = 90;
 
 	public static int? UnsurveyedColumn(Factions.FactionKnowledge knowledge, int fromX, int direction)
 	{
