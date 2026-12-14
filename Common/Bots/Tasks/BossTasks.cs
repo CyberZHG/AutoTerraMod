@@ -1030,15 +1030,14 @@ public sealed class ScoutTask : BotTask
 			int floorY = Math.Min(Main.UnderworldLayer + CragSweepDepth, Main.maxTilesY - 6);
 			if (here.Y < Main.UnderworldLayer)
 				return new Vector2(UnderworldShaftColumn(here) * 16f, floorY * 16f);
-			int cragDir = knowledge.ScoutDirection != 0 ? knowledge.ScoutDirection : (Main.dungeonX > Main.maxTilesX / 2 ? -1 : 1);
-			int cragNext = here.X + cragDir * SurfaceLeg;
-			if (cragNext < WorldEdgeMargin || cragNext > Main.maxTilesX - WorldEdgeMargin)
-			{
-				cragDir = -cragDir;
-				cragNext = here.X + cragDir * SurfaceLeg;
-			}
+			int cragDir = Main.dungeonX > Main.maxTilesX / 2 ? 1 : -1;
+			if (cragDir < 0 && here.X <= WorldEdgeMargin + SurfaceLeg)
+				cragDir = 1;
+			else if (cragDir > 0 && here.X >= Main.maxTilesX - WorldEdgeMargin - SurfaceLeg)
+				cragDir = -1;
 			knowledge.ScoutDirection = cragDir;
-			return new Vector2(Utils.Clamp(cragNext, WorldEdgeMargin, Main.maxTilesX - WorldEdgeMargin) * 16f, floorY * 16f);
+			int cragNext = Utils.Clamp(here.X + cragDir * SurfaceLeg, WorldEdgeMargin, Main.maxTilesX - WorldEdgeMargin);
+			return new Vector2(cragNext * 16f, floorY * 16f);
 		}
 		if (step.Landmark == Landmark.SulphurousSea && knowledge.LandmarkOf(Landmark.SulphurousSea) == null)
 		{
