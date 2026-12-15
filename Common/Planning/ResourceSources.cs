@@ -134,6 +134,12 @@ public static class ResourceSources
 		return npcSource;
 	}
 
+	public static bool HasDropSource(int itemType)
+	{
+		npcSources ??= BuildNpcSources();
+		return npcSources.ContainsKey(itemType);
+	}
+
 	static TileSource ForageSource(int itemType, int tileType) =>
 		new(new HashSet<int> { tileType }, false, (x, y) => World.WorldScan.IsForage(x, y, tileType), true, ForageGrounds.TryGetValue(itemType, out var ground) ? ground : null);
 

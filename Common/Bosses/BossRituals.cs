@@ -22,6 +22,50 @@ public static class BossRituals
 		ItemID.SilverHammer, ItemID.TungstenHammer, ItemID.GoldHammer, ItemID.PlatinumHammer
 	};
 
+	static readonly Dictionary<int, bool> unobtainableItem = new();
+
+	public static void ForgetUnobtainable() => unobtainableItem.Clear();
+
+	public static bool SummonUnobtainable(BossChallenge challenge)
+	{
+		var summons = challenge.Triggers.OfType<SummonItemTrigger>().ToList();
+		return summons.Count > 0 && summons.Count == challenge.Triggers.Count() && summons.All(trigger => ItemUnobtainable(trigger.Item, new HashSet<int>(), 0));
+	}
+
+	static bool ItemUnobtainable(int item, HashSet<int> visited, int depth)
+	{
+		if (item <= 0 || depth > 8 || !visited.Add(item))
+			return false;
+		if (unobtainableItem.TryGetValue(item, out bool known) && known)
+			return true;
+		bool result = Determine(item, visited, depth);
+		if (result)
+			unobtainableItem[item] = true;
+		return result;
+	}
+
+	static bool Determine(int item, HashSet<int> visited, int depth)
+	{
+		switch (ResourceSources.For(item))
+		{
+			case TileSource tiles when World.TilePresence.AnyExists(tiles.TileTypes):
+				return false;
+			case TileSource:
+				break;
+			case not null:
+				return false;
+		}
+		if (Shops.IsSold(item) || ResourceSources.HasDropSource(item))
+			return false;
+		var recipes = RecipeIndex.For(item);
+		if (recipes.Count == 0)
+			return true;
+		foreach (var recipe in recipes)
+			if (recipe.requiredItem.All(ingredient => RecipeIndex.AcceptedTypes(recipe, ingredient).Any(type => !ItemUnobtainable(type, new HashSet<int>(visited), depth + 1))))
+				return false;
+		return true;
+	}
+
 	static readonly HashSet<int> OrbTiles = new() { TileID.ShadowOrbs };
 	static readonly HashSet<int> LarvaTiles = new() { TileID.Larva };
 	static readonly HashSet<int> BulbTiles = new() { TileID.PlanteraBulb };

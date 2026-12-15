@@ -45,7 +45,22 @@ public sealed class ModBosses : ModSystem
 
 	public override void OnWorldLoad() => Build();
 
-	public override void OnWorldUnload() => BossCatalog.ResetModChallenges();
+	public override void OnWorldUnload()
+	{
+		BossCatalog.ResetModChallenges();
+		BossRituals.ForgetUnobtainable();
+		audited = false;
+	}
+
+	static bool audited;
+
+	public override void PostUpdateWorld()
+	{
+		if (audited || !CalamityLoaded || !BotDiagnostics.Enabled || Main.GameUpdateCount < 600)
+			return;
+		audited = true;
+		AuditSummonMaterials();
+	}
 
 	static void Build()
 	{
@@ -101,15 +116,15 @@ public sealed class ModBosses : ModSystem
 			var tier = checkpoint.ready;
 			int anchor = checkpoint.ready == null ? -1 : checkpoint.anchor;
 			Func<bool> unlocked = () => (tier == null || tier()) && (earlier == null || earlier());
-			BossCatalog.AddModChallenge(new BossChallenge(boss.boss, boss.parts, boss.downed, false, 0f,
-				new BossTrigger[] { new SummonItemTrigger(boss.summon) }, unlocked), anchor);
-			previous = boss.downed;
+			var challenge = new BossChallenge(boss.boss, boss.parts, boss.downed, false, 0f,
+				new BossTrigger[] { new SummonItemTrigger(boss.summon) }, unlocked);
+			BossCatalog.AddModChallenge(challenge, anchor);
+			var downed = boss.downed;
+			previous = () => downed() || BossRituals.SummonUnobtainable(challenge);
 			ModBossCount++;
 		}
 		BotDiagnostics.LogWorld($"added {ModBossCount} modded bosses from BossChecklist (Calamity={CalamityLoaded}): "
 			+ string.Join(", ", bosses.Select(boss => $"{Lang.GetNPCNameValue(boss.boss)}@{boss.progression:0.00}")));
-		if (CalamityLoaded && BotDiagnostics.Enabled)
-			AuditSummonMaterials();
 	}
 
 	static void AuditSummonMaterials()
@@ -118,6 +133,8 @@ public sealed class ModBosses : ModSystem
 		BotDiagnostics.LogWorld("=== SUMMON MATERIAL AUDIT (Calamity bosses) ===");
 		foreach (var challenge in BossCatalog.Challenges.Where(c => c.BossType >= NPCID.Count))
 		{
+			if (BossRituals.SummonUnobtainable(challenge))
+				BotDiagnostics.LogWorld($"[{challenge.Name}] SKIPPED: summon item cannot be obtained in this world");
 			foreach (var trigger in challenge.Triggers.OfType<SummonItemTrigger>())
 			{
 				var leaves = new HashSet<int>();
@@ -159,6 +176,8 @@ public sealed class ModBosses : ModSystem
 		var source = ResourceSources.For(item);
 		switch (source)
 		{
+			case TileSource tile when !World.TilePresence.AnyExists(tile.TileTypes) && RecipeIndex.For(item).Count == 0:
+				return $"UNOBTAINABLE (tiles absent from world): {ItemName(item)} (createTile {tile.TileTypes.FirstOrDefault()})";
 			case NpcSource npc when npc.Ground == null && !npc.Critter && !npc.Sky:
 				return $"MOB-DROP NO GROUND: {ItemName(item)} from [{string.Join(",", npc.NpcTypes.Select(Lang.GetNPCNameValue))}] biomes=[{BiomeKeysOf(npc.NpcTypes)}]";
 			case TileSource tile when tile.Ground == null && item >= ItemID.Count:

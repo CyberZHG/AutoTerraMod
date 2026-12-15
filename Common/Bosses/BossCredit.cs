@@ -194,7 +194,7 @@ public sealed class BossCredit : GlobalNPC
 
 	public static IEnumerable<BossChallenge> OpenChallengesFor(Faction faction)
 	{
-		var open = BossCatalog.Challenges.Where(challenge => BossCatalog.AppliesToThisWorld(challenge) && !HasDefeated(faction, challenge) && challenge.IsUnlocked).ToList();
+		var open = BossCatalog.Challenges.Where(challenge => BossCatalog.AppliesToThisWorld(challenge) && !HasDefeated(faction, challenge) && challenge.IsUnlocked && !BossRituals.SummonUnobtainable(challenge)).ToList();
 		var ordered = open.Where(challenge => !Deferred(faction, challenge)).Concat(open.Where(challenge => Deferred(faction, challenge)).OrderBy(challenge => challenge.NightOnly && NightComing ? 0 : 1)).ToList();
 		if (ordered.Count > 1 && UnorderedEarly.Contains(ordered[0].BossType)
 			&& ordered.FirstOrDefault(challenge => UnorderedEarly.Contains(challenge.BossType) && !Deferred(faction, challenge) && CanStartNow(faction, challenge)) is { } ready && ready != ordered[0])
@@ -249,7 +249,7 @@ public sealed class BossCredit : GlobalNPC
 	public static bool MainLineDone(Faction faction) => OpenChallengesFor(faction).All(IsOptional);
 
 	public static bool AllBossesDone(Faction faction) =>
-		BossCatalog.Challenges.Where(BossCatalog.AppliesToThisWorld).All(challenge => HasDefeated(faction, challenge));
+		BossCatalog.Challenges.Where(BossCatalog.AppliesToThisWorld).All(challenge => HasDefeated(faction, challenge) || BossRituals.SummonUnobtainable(challenge));
 
 	public static int DefeatedCount(Faction faction) =>
 		BossCatalog.Challenges.Count(challenge => BossCatalog.AppliesToThisWorld(challenge) && HasDefeated(faction, challenge));
