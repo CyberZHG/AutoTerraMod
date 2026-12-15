@@ -35,6 +35,8 @@ public static class ResourceSources
 
 	static readonly TileSource Cacti = new(new HashSet<int> { TileID.Cactus }, false, OnSurface: true);
 
+	static readonly TileSource Starfish = new(new HashSet<int> { World.WorldScan.StarfishTile }, false, OnSurface: true, Ground: Landmark.Ocean);
+
 	static readonly HashSet<int> HerbTiles = new() { TileID.MatureHerbs, TileID.BloomingHerbs };
 
 	static readonly Dictionary<int, Landmark> HerbGrounds = new()
@@ -101,6 +103,8 @@ public static class ResourceSources
 			return Trees;
 		if (itemType == ItemID.Cactus)
 			return Cacti;
+		if (itemType == ItemID.Starfish)
+			return Starfish;
 		if (World.WorldScan.ForageTiles.TryGetValue(itemType, out var forage))
 			return ForageSource(itemType, forage.tileType);
 		if (World.WorldScan.HerbStyles.TryGetValue(itemType, out int herb))

@@ -20,7 +20,7 @@ public static class WorldScan
 		long bestDistance = long.MaxValue;
 		ForEachVisibleTile(origin, (x, y, tileType) =>
 		{
-			if (TileID.Sets.Ore[tileType] || IsTreasure(tileType) || IsForage(x, y, tileType) || tileType == TileID.Crystals && IsGelatinCrystal(x, y))
+			if (TileID.Sets.Ore[tileType] || IsTreasure(tileType) || IsForage(x, y, tileType) || SurfacePickups.Contains(tileType) || tileType == TileID.Crystals && IsGelatinCrystal(x, y))
 				knowledge?.Remember(new Point(x, y), tileType);
 			if (!tileTypes.Contains(tileType) || !accept(x, y))
 				return;
@@ -66,7 +66,7 @@ public static class WorldScan
 		knowledge.MarkExplored(origin);
 		ForEachVisibleTile(origin, (x, y, tileType) =>
 		{
-			if (TileID.Sets.Ore[tileType] || IsTreasure(tileType) || TileQuery.IsTreeBase(x, y) || IsBossShrine(tileType) || IsForage(x, y, tileType) || LootableFurniture.Contains(tileType) || tileType == TileID.Crystals && IsGelatinCrystal(x, y))
+			if (TileID.Sets.Ore[tileType] || IsTreasure(tileType) || TileQuery.IsTreeBase(x, y) || IsBossShrine(tileType) || IsForage(x, y, tileType) || SurfacePickups.Contains(tileType) || LootableFurniture.Contains(tileType) || tileType == TileID.Crystals && IsGelatinCrystal(x, y))
 				knowledge.Remember(new Point(x, y), tileType);
 			if (tileType == TileID.Tombstones || tileType == TileID.Hive && x % HiveSampleStep == 0 && y % HiveSampleStep == 0)
 				knowledge.Remember(new Point(x, y), tileType);
@@ -103,6 +103,10 @@ public static class WorldScan
 	public static bool IsTreasure(int tileType) => TreasureTiles.Contains(tileType);
 
 	public static readonly HashSet<int> LootableFurniture = new() { TileID.Hellforge };
+
+	public const int StarfishTile = 324;
+
+	public static readonly HashSet<int> SurfacePickups = new() { StarfishTile };
 
 	public static bool IsBossShrine(int tileType) => tileType is TileID.DemonAltar or TileID.ShadowOrbs or TileID.Larva or TileID.PlanteraBulb or TileID.LihzahrdAltar;
 
