@@ -1049,6 +1049,14 @@ public sealed class ScoutTask : BotTask
 			int seaY = CalamityBiomes.NearSea(next) ? Math.Min(surfaceY + SeaFloorProbe, Main.UnderworldLayer - 1) : surfaceY - 2;
 			return new Vector2(next * 16f, seaY * 16f);
 		}
+		if (step.Landmark == Landmark.DraedonLab && knowledge.LandmarkOf(Landmark.DraedonLab) == null)
+		{
+			int column = Main.rand.Next(WorldEdgeMargin, Main.maxTilesX - WorldEdgeMargin);
+			int top = (int)Main.rockLayer;
+			int bottom = Main.UnderworldLayer - UnderworldMargin;
+			var labSpot = OpenTileNear(new Point(column, Main.rand.Next(top, bottom)));
+			return new Vector2(labSpot.X * 16f + 8f, labSpot.Y * 16f);
+		}
 		bool jungleCaverns = step.SeekTile == TileID.PlanteraBulb || step.Landmark == Landmark.Temple;
 		JungleSpotMode jungleMode = step.Landmark == Landmark.Temple ? TempleSpotMode() : JungleSpotMode.Farthest;
 		if (jungleCaverns && knowledge.SpanOf(Landmark.Jungle) is var (jungleMinX, jungleMaxX) && CavernJungleSpot(knowledge, here, jungleMinX, jungleMaxX, jungleMode) is Point cavern)

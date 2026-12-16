@@ -567,7 +567,7 @@ public static class ProgressionPlanner
 			&& Systems.BotWorldSystem.KnowledgeOf(context.Bot.Faction).NearestKnown(context.Bot.CenterTile, trees.TileTypes, NoExclusions, NearbyTreeTiles) == null)
 			return PlanStep.Blocked;
 		if (source != null)
-			return UnknownGround(context.Bot, source) is World.Landmark ground ? new ScoutStep(ground, false) : new GatherStep(itemType, amount - have, source);
+			return UnknownGround(context.Bot, source) is World.Landmark ground ? new ScoutStep(ground, source is ChestSource) : new GatherStep(itemType, amount - have, source);
 		foreach (var recipe in RecipeIndex.For(itemType).OrderBy(UsesWood).ThenBy(recipe => recipe.requiredTile.Contains(Terraria.ID.TileID.DemonAltar) ? 1 : 0))
 		{
 			int crafts = (amount - have + recipe.createItem.stack - 1) / Math.Max(1, recipe.createItem.stack);
@@ -767,7 +767,7 @@ public static class ProgressionPlanner
 
 	static World.Landmark? UnknownGround(Bot bot, ResourceSource source)
 	{
-		var ground = source switch { TileSource tiles => tiles.Ground, NpcSource npcs => npcs.Ground, _ => null };
+		var ground = source switch { TileSource tiles => tiles.Ground, NpcSource npcs => npcs.Ground, ChestSource chest => chest.Ground, _ => null };
 		return ground is World.Landmark landmark && BotWorldSystem.KnowledgeOf(bot.Faction).LandmarkOf(landmark) == null ? landmark : null;
 	}
 

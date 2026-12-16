@@ -49,6 +49,7 @@ public sealed class ModBosses : ModSystem
 	{
 		BossCatalog.ResetModChallenges();
 		BossRituals.ForgetUnobtainable();
+		DraedonArsenal.Reset();
 		audited = false;
 	}
 
@@ -142,7 +143,7 @@ public sealed class ModBosses : ModSystem
 			{
 				var recs = RecipeIndex.For(it);
 				string how = recs.Count == 0 ? "NO RECIPE" : string.Join(" | ", recs.Select(r => $"@tile[{string.Join(",", r.requiredTile.Where(t => t >= 0).Select(TileName))}]: " + string.Join("+", r.requiredItem.Select(ri => $"{(ContentSamples.ItemsByType.TryGetValue(ri.type, out var s) ? s.ModItem?.Name ?? Lang.GetItemNameValue(ri.type) : ri.type.ToString())}x{ri.stack}"))));
-				BotDiagnostics.LogWorld($"ACQUIRE {nm}#{it}: drop={ResourceSources.HasDropSource(it)} recipes={recs.Count} [{how}]");
+				BotDiagnostics.LogWorld($"ACQUIRE {nm}#{it}: source={DescribeSource(it)} drop={ResourceSources.HasDropSource(it)} recipes={recs.Count} [{how}]");
 			}
 			var parts = new[] { ("ChargingStationItem", FindCalamityItem("ChargingStationItem")), ("PowerCellFactoryItem", FindCalamityItem("PowerCellFactoryItem")), ("DraedonPowerCell", cell), ("MysteriousCircuitry", FindCalamityItem("MysteriousCircuitry")), ("DubiousPlating", FindCalamityItem("DubiousPlating")) };
 			foreach (var (nm, it) in parts)
@@ -150,12 +151,41 @@ public sealed class ModBosses : ModSystem
 				int inChests = Main.chest.Where(c => c != null).SelectMany(c => c.item).Where(i => i != null && i.type == it).Sum(i => i.stack);
 				BotDiagnostics.LogWorld($"STOCK {nm}#{it}: inChests={inChests}");
 			}
+			foreach (var (label, center) in new[] { ("Hell", new Microsoft.Xna.Framework.Point(3654, 1096)), ("Jungle", new Microsoft.Xna.Framework.Point(3203, 807)), ("Planetoid", PlanetoidCenter(world)) })
+				LabSignature(label, center);
 			BotDiagnostics.LogWorld("=== END DRAEDON LAB DIAGNOSTIC ===");
 		}
 		catch (Exception e)
 		{
 			BotDiagnostics.LogWorld($"DRAEDON LAB DIAGNOSTIC failed: {e}");
 		}
+	}
+
+	static Microsoft.Xna.Framework.Point PlanetoidCenter(Type world)
+	{
+		var field = world?.GetField("PlanetoidLabCenter", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
+		return field?.GetValue(null) is Microsoft.Xna.Framework.Vector2 v ? new Microsoft.Xna.Framework.Point((int)(v.X / 16f), (int)(v.Y / 16f)) : new Microsoft.Xna.Framework.Point(-1, -1);
+	}
+
+	static void LabSignature(string label, Microsoft.Xna.Framework.Point center)
+	{
+		if (center.X < 0)
+			return;
+		const int R = 22;
+		var tiles = new Dictionary<int, int>();
+		var walls = new Dictionary<int, int>();
+		for (int x = Math.Max(1, center.X - R); x <= Math.Min(Main.maxTilesX - 2, center.X + R); x++)
+			for (int y = Math.Max(1, center.Y - R); y <= Math.Min(Main.maxTilesY - 2, center.Y + R); y++)
+			{
+				var t = Main.tile[x, y];
+				if (t.HasTile && t.TileType >= TileID.Count)
+					tiles[t.TileType] = tiles.GetValueOrDefault(t.TileType) + 1;
+				if (t.WallType >= WallID.Count)
+					walls[t.WallType] = walls.GetValueOrDefault(t.WallType) + 1;
+			}
+		string Top(Dictionary<int, int> d, Func<int, string> name) =>
+			string.Join(", ", d.OrderByDescending(e => e.Value).Take(6).Select(e => $"{name(e.Key)}#{e.Key}x{e.Value}"));
+		BotDiagnostics.LogWorld($"LABSIG {label}({center.X},{center.Y}) tiles=[{Top(tiles, t => TileLoader.GetTile(t)?.Name ?? "?")}] walls=[{Top(walls, w => WallLoader.GetWall(w)?.Name ?? "?")}]");
 	}
 
 	static int FindCalamityItem(string internalName)
@@ -296,6 +326,14 @@ public sealed class ModBosses : ModSystem
 		try { return c.IsMet().ToString(); }
 		catch { return "err"; }
 	}
+
+	static string DescribeSource(int item) => ResourceSources.For(item) switch
+	{
+		TileSource t => $"Tile(ground={t.Ground})",
+		NpcSource n => $"Npc(ground={n.Ground},rare={n.IsRare})",
+		ChestSource c => $"Chest(ground={c.Ground})",
+		_ => "none"
+	};
 
 	static string TileName(int tile) =>
 		tile >= TileID.Count && TileLoader.GetTile(tile) is { } modTile ? $"{modTile.Mod.Name}:{modTile.Name}" : $"vanilla";

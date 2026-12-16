@@ -526,7 +526,11 @@ public static class BossRituals
 	static PlanStep PlanSummonItem(Bot bot, BossChallenge challenge, SummonItemTrigger trigger)
 	{
 		if (Inventory.Count(bot.Avatar, trigger.Item) == 0)
-			return ProgressionPlanner.Obtain(bot, trigger.Item, 1);
+		{
+			var obtain = ProgressionPlanner.Obtain(bot, trigger.Item, 1);
+			int schematic = obtain is BlockedStep ? DraedonArsenal.Gates(trigger.Item) : 0;
+			return schematic > 0 ? DraedonArsenal.PlanUnlock(bot, schematic) : obtain;
+		}
 		if (trigger.Place is not Landmark landmark)
 		{
 			var arena = Main.hardMode && SkyArena.For(bot.Faction) is { Usable: true } sky ? sky.Center : Grounds.CampArena(bot.Faction);

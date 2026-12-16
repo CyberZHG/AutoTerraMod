@@ -72,3 +72,5 @@ public sealed record NpcSource(ISet<int> NpcTypes, World.Landmark? Ground = null
 	public bool Sky { get; init; }
 	public bool Critter { get; init; }
 }
+
+public sealed record ChestSource(World.Landmark? Ground = null) : ResourceSource;

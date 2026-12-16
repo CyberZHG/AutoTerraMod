@@ -18,7 +18,8 @@ public enum Landmark
 	Desert,
 	SulphurousSea,
 	BrimstoneCrag,
-	AstralInfection
+	AstralInfection,
+	DraedonLab
 }
 
 public static class CalamityBiomes
@@ -27,11 +28,13 @@ public static class CalamityBiomes
 
 	public static readonly Dictionary<int, Landmark> TileLandmarks = new();
 	public static readonly Dictionary<int, Landmark> ItemGrounds = new();
+	public static readonly Dictionary<int, Landmark?> ChestItems = new();
 
 	public static void Reset()
 	{
 		TileLandmarks.Clear();
 		ItemGrounds.Clear();
+		ChestItems.Clear();
 	}
 
 	public static void Resolve()
@@ -47,8 +50,6 @@ public static class CalamityBiomes
 			("CryonicOre", Landmark.Snow),
 			("PerennialOre", Landmark.Hallow),
 			("StarblightSoot", Landmark.AstralInfection),
-			("DubiousPlating", Landmark.AstralInfection),
-			("MysteriousCircuitry", Landmark.AstralInfection),
 			("TitanHeart", Landmark.AstralInfection)
 		};
 		foreach (var (name, land) in wanted)
@@ -68,9 +69,20 @@ public static class CalamityBiomes
 				TileLandmarks[tile] = Landmark.BrimstoneCrag;
 		}
 		foreach (var modTile in Terraria.ModLoader.ModContent.GetContent<Terraria.ModLoader.ModTile>())
-			if (modTile.Mod.Name == CalamityMod && modTile.Name.StartsWith("Astral")
-				&& Main.tileSolid[modTile.Type] && !Main.tileFrameImportant[modTile.Type])
+		{
+			if (modTile.Mod.Name != CalamityMod)
+				continue;
+			if (modTile.Name.StartsWith("Astral") && Main.tileSolid[modTile.Type] && !Main.tileFrameImportant[modTile.Type])
 				TileLandmarks[modTile.Type] = Landmark.AstralInfection;
+			else if (modTile.Name.StartsWith("Laboratory"))
+				TileLandmarks[modTile.Type] = Landmark.DraedonLab;
+		}
+		foreach (var name in new[] { "ChargingStationItem", "PowerCellFactoryItem", "MysteriousCircuitry", "DubiousPlating" })
+		{
+			int item = FindModItem(name);
+			if (item >= 0)
+				ChestItems[item] = Landmark.DraedonLab;
+		}
 	}
 
 	static int FindModTile(string internalName) =>

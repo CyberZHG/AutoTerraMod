@@ -119,6 +119,8 @@ public static class ResourceSources
 			return itemType == ItemID.QueenSlimeCrystal ? GelatinCrystals : CrystalShards;
 		if (FurnitureLoot.TryGetValue(itemType, out var furniture))
 			return new TileSource(new HashSet<int> { furniture.tileType }, false, null, false, furniture.ground);
+		if (World.CalamityBiomes.ChestItems.TryGetValue(itemType, out var chestGround))
+			return new ChestSource(chestGround);
 		tileSources ??= BuildTileSources();
 		if (tileSources.TryGetValue(itemType, out var tileSource))
 			return tileSource;
