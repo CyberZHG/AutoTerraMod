@@ -56,6 +56,8 @@ public sealed record BuildSkyArenaStep : PlanStep;
 
 public sealed record DigTempleShaftStep : PlanStep;
 
+public sealed record DraedonStep(int Schematic) : PlanStep;
+
 public abstract record ResourceSource;
 
 public sealed record TileSource(ISet<int> TileTypes, bool IsTree, Func<int, int, bool> Accept = null, bool OnSurface = false, World.Landmark? Ground = null) : ResourceSource

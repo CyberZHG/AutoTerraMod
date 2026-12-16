@@ -46,6 +46,7 @@ public sealed class BotBrain
 		{
 			new EscapeTask(bot),
 			new SummonTask(bot),
+			new DraedonLabTask(bot),
 			new RallyTask(bot),
 			new ScoutTask(bot),
 			new SurveyTask(bot),

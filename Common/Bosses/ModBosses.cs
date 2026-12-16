@@ -50,6 +50,7 @@ public sealed class ModBosses : ModSystem
 		BossCatalog.ResetModChallenges();
 		BossRituals.ForgetUnobtainable();
 		DraedonArsenal.Reset();
+		DraedonMachines.Reset();
 		audited = false;
 	}
 

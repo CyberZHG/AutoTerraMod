@@ -39,20 +39,66 @@ public static class DraedonArsenal
 		catch { return false; }
 	}
 
+	const int BaseRadiusTiles = 220;
+	const int FactoryTarget = 10;
+
+	public static int FindItemPublic(string internalName) => FindItem(internalName);
+
+	public static int CellCost(int schematic)
+	{
+		if (schematic == FindItem("EncryptedSchematicJungle"))
+			return 950;
+		if (schematic == FindItem("EncryptedSchematicHell"))
+			return 1750;
+		return 500;
+	}
+
 	public static PlanStep PlanUnlock(Bot bot, int schematic)
 	{
-		foreach (int part in Parts(schematic))
-		{
-			if (part <= 0)
-				continue;
-			var step = ProgressionPlanner.Obtain(bot, part, 1);
-			if (step is BlockedStep)
-				ReportBlocked(bot, part);
-			if (step is not IdleStep)
-				return step;
-		}
-		ReportReady(bot, schematic);
-		return PlanStep.Blocked;
+		if (!DraedonMachines.Available)
+			return PlanStep.Blocked;
+		int schematicID = DraedonMachines.SchematicID(schematic);
+		var baseTile = bot.Faction.BaseTile;
+
+		if (DraedonMachines.CodebreakerNear(baseTile, BaseRadiusTiles) is not { } cb)
+			return ObtainOr(bot, FindItem("CodebreakerBase"), null);
+
+		if (!cb.ContainsDecryptionComputer)
+			return ObtainOr(bot, FindItem("DecryptionComputer"), schematic);
+
+		if (cb.HeldSchematicID != schematicID)
+			return ObtainOr(bot, schematic, schematic);
+
+		if (cb.DecryptionCountdown > 0)
+			return PlanStep.Idle;
+
+		int cost = CellCost(schematic);
+		if (cb.InputtedCellCount >= cost)
+			return cb.CanDecrypt() ? new DraedonStep(schematic) : PlanStep.Blocked;
+
+		int cell = FindItem("DraedonPowerCell");
+		int produced = DraedonMachines.FactoriesNear(baseTile, BaseRadiusTiles).Sum(f => f.CellStack);
+		int available = cb.InputtedCellCount + produced + Inventory.Count(bot.Avatar, cell) + Building.BaseStorage.Count(bot.Faction, cell);
+		if (available >= cost)
+			return new DraedonStep(schematic);
+
+		if (DraedonMachines.FactoriesNear(baseTile, BaseRadiusTiles).Count() < FactoryTarget)
+			return ObtainOr(bot, FindItem("PowerCellFactoryItem"), null);
+
+		ReportWaiting(bot, schematic, available, cost);
+		return PlanStep.Idle;
+	}
+
+	static PlanStep ObtainOr(Bot bot, int item, int? schematic)
+	{
+		if (item <= 0)
+			return PlanStep.Blocked;
+		var step = ProgressionPlanner.Obtain(bot, item, 1);
+		if (step is BlockedStep)
+			ReportBlocked(bot, item);
+		if (step is not IdleStep)
+			return step;
+		return schematic is int s ? new DraedonStep(s) : new PlaceStationStep(item);
 	}
 
 	static IEnumerable<int> Parts(int schematic)
@@ -86,15 +132,32 @@ public static class DraedonArsenal
 		}
 	}
 
-	const uint ReadyLogTicks = 10 * 3600;
+	const uint ReadyLogTicks = 1800;
 	static readonly Dictionary<int, uint> readyLogged = new();
 
-	static void ReportReady(Bot bot, int schematic)
+	static readonly Dictionary<int, uint> summonLogged = new();
+
+	public static void ReportSummon(Bot bot, int summonItem, PlanStep obtain, int schematic)
+	{
+		if (InternalName(summonItem) is not { } name || !SummonSchematic.ContainsKey(name))
+			return;
+		int key = bot.FactionId * 100000 + summonItem;
+		if (summonLogged.TryGetValue(key, out uint at) && Main.GameUpdateCount - at < 600)
+			return;
+		summonLogged[key] = Main.GameUpdateCount;
+		string recipes = string.Join(" ; ", RecipeIndex.For(summonItem).Select(r =>
+			"conds=[" + string.Join("|", r.Conditions.Select(c => $"{c.Description.Value}:met{c.IsMet()}")) + "] items=["
+			+ string.Join(",", r.requiredItem.Select(ri => $"{Lang.GetItemNameValue(ri.type)}x{ri.stack}:have{Inventory.Count(bot.Avatar, ri.type)}")) + "]"));
+		BotDiagnostics.Log(bot, $"SUMMON {Lang.GetItemNameValue(summonItem)}: obtain={obtain.GetType().Name} gate={schematic} T2={DraedonMachines.TierUnlocked(2)} {recipes}");
+	}
+
+	static void ReportWaiting(Bot bot, int schematic, int cells, int cost)
 	{
 		if (readyLogged.TryGetValue(bot.FactionId, out uint at) && Main.GameUpdateCount - at < ReadyLogTicks)
 			return;
 		readyLogged[bot.FactionId] = Main.GameUpdateCount;
-		BotDiagnostics.Log(bot, $"Draedon lab parts gathered for {Lang.GetItemNameValue(schematic)}; decryption not yet implemented");
+		int factories = DraedonMachines.FactoriesNear(bot.Faction.BaseTile, BaseRadiusTiles).Count();
+		BotDiagnostics.Log(bot, $"decrypting {Lang.GetItemNameValue(schematic)}: {cells}/{cost} power cells from {factories} factories");
 	}
 
 	static string InternalName(int itemType) =>

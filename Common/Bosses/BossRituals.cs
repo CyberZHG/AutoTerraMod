@@ -529,6 +529,7 @@ public static class BossRituals
 		{
 			var obtain = ProgressionPlanner.Obtain(bot, trigger.Item, 1);
 			int schematic = obtain is BlockedStep ? DraedonArsenal.Gates(trigger.Item) : 0;
+			DraedonArsenal.ReportSummon(bot, trigger.Item, obtain, schematic);
 			return schematic > 0 ? DraedonArsenal.PlanUnlock(bot, schematic) : obtain;
 		}
 		if (trigger.Place is not Landmark landmark)
