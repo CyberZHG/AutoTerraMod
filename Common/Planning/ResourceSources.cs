@@ -151,7 +151,11 @@ public static class ResourceSources
 	public static bool HasDropSource(int itemType)
 	{
 		npcSources ??= BuildNpcSources();
-		return npcSources.ContainsKey(itemType);
+		if (!npcSources.ContainsKey(itemType))
+			return false;
+		if (World.CalamityBiomes.ItemGrounds.TryGetValue(itemType, out var ground) && ground == World.Landmark.AstralInfection && !World.CalamityBiomes.AstralActive)
+			return false;
+		return true;
 	}
 
 	static TileSource ForageSource(int itemType, int tileType) =>
