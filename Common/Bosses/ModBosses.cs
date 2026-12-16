@@ -60,6 +60,110 @@ public sealed class ModBosses : ModSystem
 			return;
 		audited = true;
 		AuditSummonMaterials();
+		DiagnoseDraedonLab();
+	}
+
+	static void DiagnoseDraedonLab()
+	{
+		try
+		{
+			BotDiagnostics.LogWorld("=== DRAEDON LAB DIAGNOSTIC ===");
+			System.Reflection.Assembly calamity = null;
+			var keywords = new[] { "Schematic", "PowerCell", "Codebreaker", "Decryption", "Charging", "Voltage", "Draedon", "Contact", "Mirror", "Planetoid" };
+			foreach (var (type, sample) in ContentSamples.ItemsByType)
+			{
+				if (type < ItemID.Count || sample.ModItem is not { } mod || mod.Mod.Name != "CalamityMod")
+					continue;
+				calamity ??= mod.GetType().Assembly;
+				if (keywords.Any(k => mod.Name.Contains(k, StringComparison.OrdinalIgnoreCase)))
+					BotDiagnostics.LogWorld($"ITEM {mod.Name}#{type} \"{Lang.GetItemNameValue(type)}\" createTile={sample.createTile} value={sample.value}");
+			}
+			foreach (var modTile in ModContent.GetContent<ModTile>())
+				if (modTile.Mod.Name == "CalamityMod" && keywords.Any(k => modTile.Name.Contains(k, StringComparison.OrdinalIgnoreCase)))
+					BotDiagnostics.LogWorld($"TILE {modTile.Name}#{modTile.Type}");
+			if (calamity == null)
+				return;
+			var world = calamity.GetType("CalamityMod.CalamityWorld") ?? calamity.GetType("CalamityMod.World.CalamityWorld");
+			if (world != null)
+				foreach (var field in world.GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static))
+					if (keywords.Any(k => field.Name.Contains(k, StringComparison.OrdinalIgnoreCase)))
+						BotDiagnostics.LogWorld($"FLAG CalamityWorld.{field.Name} = {field.GetValue(null)}");
+			foreach (var te in ModContent.GetContent<ModTileEntity>())
+			{
+				if (te.Mod.Name != "CalamityMod" || !keywords.Any(k => te.GetType().Name.Contains(k, StringComparison.OrdinalIgnoreCase)))
+					continue;
+				var methods = te.GetType().GetMethods(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.DeclaredOnly)
+					.Select(m => m.Name).Where(n => !n.StartsWith("get_") && !n.StartsWith("set_"));
+				BotDiagnostics.LogWorld($"TILEENTITY {te.GetType().Name} methods=[{string.Join(",", methods)}]");
+			}
+			int chunk = FindCalamityItem("AstralChunk");
+			foreach (var recipe in RecipeIndex.For(chunk))
+				foreach (var c in recipe.Conditions)
+				{
+					var pred = (Delegate)(typeof(Condition).GetField("Predicate")?.GetValue(c) ?? typeof(Condition).GetProperty("Predicate")?.GetValue(c));
+					if (pred != null)
+						BotDiagnostics.LogWorld($"COND \"{c.Description?.Value}\" -> {pred.Method.DeclaringType?.FullName}.{pred.Method.Name}");
+				}
+			int schematicInChests = 0, powerCellsInChests = 0;
+			int planetoid = FindCalamityItem("EncryptedSchematicPlanetoid");
+			int jungle = FindCalamityItem("EncryptedSchematicJungle");
+			int cell = FindCalamityItem("DraedonPowerCell");
+			foreach (var chest in Main.chest)
+				if (chest != null)
+					foreach (var item in chest.item)
+						if (item != null && item.stack > 0)
+						{
+							if (item.type == planetoid || item.type == jungle)
+								schematicInChests++;
+							if (item.type == cell)
+								powerCellsInChests += item.stack;
+						}
+			BotDiagnostics.LogWorld($"WORLD schematics(planetoid#{planetoid}/jungle#{jungle}) in chests={schematicInChests}; powercells#{cell} in chests={powerCellsInChests}");
+			if (world != null)
+				foreach (var field in world.GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static))
+					if (field.FieldType == typeof(bool) || field.FieldType == typeof(int))
+						BotDiagnostics.LogWorld($"ALLFLAG CalamityWorld.{field.Name}({field.FieldType.Name}) = {field.GetValue(null)}");
+			var teType = ModContent.GetContent<ModTileEntity>().FirstOrDefault(t => t.GetType().Name == "TECodebreaker")?.GetType();
+			if (teType != null)
+				foreach (var field in teType.GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance))
+					BotDiagnostics.LogWorld($"TEFIELD TECodebreaker.{field.Name} : {field.FieldType.Name}");
+			var draedon = new[] { planetoid, jungle, cell, FindCalamityItem("CodebreakerBase"), FindCalamityItem("DecryptionComputer"), FindCalamityItem("VoltageRegulationSystem"), FindCalamityItem("EncryptedSchematicHell"), FindCalamityItem("EncryptedSchematicIce"), FindCalamityItem("EncryptedSchematicSunkenSea") };
+			for (int i = 0; i < Main.chest.Length; i++)
+			{
+				var chest = Main.chest[i];
+				if (chest == null)
+					continue;
+				var hits = chest.item.Where(it => it != null && it.stack > 0 && draedon.Contains(it.type))
+					.Select(it => $"{(ContentSamples.ItemsByType.TryGetValue(it.type, out var s) ? s.ModItem?.Name : it.type.ToString())}x{it.stack}").ToList();
+				if (hits.Count > 0)
+					BotDiagnostics.LogWorld($"LABCHEST tile({chest.x},{chest.y}) [{string.Join(",", hits)}]");
+			}
+			foreach (var (nm, it) in new[] { ("CodebreakerBase", FindCalamityItem("CodebreakerBase")), ("DecryptionComputer", FindCalamityItem("DecryptionComputer")), ("DraedonPowerCell", cell), ("EncryptedSchematicPlanetoid", planetoid), ("EncryptedSchematicJungle", jungle), ("VoltageRegulationSystem", FindCalamityItem("VoltageRegulationSystem")), ("ChargingStationItem", FindCalamityItem("ChargingStationItem")), ("PowerCellFactoryItem", FindCalamityItem("PowerCellFactoryItem")) })
+			{
+				var recs = RecipeIndex.For(it);
+				string how = recs.Count == 0 ? "NO RECIPE" : string.Join(" | ", recs.Select(r => $"@tile[{string.Join(",", r.requiredTile.Where(t => t >= 0).Select(TileName))}]: " + string.Join("+", r.requiredItem.Select(ri => $"{(ContentSamples.ItemsByType.TryGetValue(ri.type, out var s) ? s.ModItem?.Name ?? Lang.GetItemNameValue(ri.type) : ri.type.ToString())}x{ri.stack}"))));
+				BotDiagnostics.LogWorld($"ACQUIRE {nm}#{it}: drop={ResourceSources.HasDropSource(it)} recipes={recs.Count} [{how}]");
+			}
+			var parts = new[] { ("ChargingStationItem", FindCalamityItem("ChargingStationItem")), ("PowerCellFactoryItem", FindCalamityItem("PowerCellFactoryItem")), ("DraedonPowerCell", cell), ("MysteriousCircuitry", FindCalamityItem("MysteriousCircuitry")), ("DubiousPlating", FindCalamityItem("DubiousPlating")) };
+			foreach (var (nm, it) in parts)
+			{
+				int inChests = Main.chest.Where(c => c != null).SelectMany(c => c.item).Where(i => i != null && i.type == it).Sum(i => i.stack);
+				BotDiagnostics.LogWorld($"STOCK {nm}#{it}: inChests={inChests}");
+			}
+			BotDiagnostics.LogWorld("=== END DRAEDON LAB DIAGNOSTIC ===");
+		}
+		catch (Exception e)
+		{
+			BotDiagnostics.LogWorld($"DRAEDON LAB DIAGNOSTIC failed: {e}");
+		}
+	}
+
+	static int FindCalamityItem(string internalName)
+	{
+		foreach (var (type, sample) in ContentSamples.ItemsByType)
+			if (type >= ItemID.Count && sample.ModItem is { } mod && mod.Mod.Name == "CalamityMod" && mod.Name == internalName)
+				return type;
+		return -1;
 	}
 
 	static void Build()
@@ -146,6 +250,7 @@ public sealed class ModBosses : ModSystem
 					if (flag != null)
 						BotDiagnostics.LogWorld($"[{challenge.Name}] summon {ItemName(trigger.Item)} <- {flag}");
 				}
+				DiagnoseRecipes(challenge, trigger.Item, new HashSet<int>(), 0);
 			}
 		}
 		BotDiagnostics.LogWorld("=== END SUMMON MATERIAL AUDIT ===");
@@ -170,6 +275,30 @@ public sealed class ModBosses : ModSystem
 			foreach (var ingredient in recipe.requiredItem)
 				CollectLeaves(ingredient.type, leaves, visited, depth + 1);
 	}
+
+	static void DiagnoseRecipes(BossChallenge challenge, int item, HashSet<int> visited, int depth)
+	{
+		if (item <= 0 || depth > 8 || !visited.Add(item) || ResourceSources.For(item) != null)
+			return;
+		foreach (var recipe in RecipeIndex.For(item))
+		{
+			var conds = recipe.Conditions.Select(c => $"{c.Description?.Value ?? "?"}={SafeMet(c)}");
+			var tiles = recipe.requiredTile.Where(t => t >= 0)
+				.Select(t => $"{TileName(t)}#{t}(present={World.TilePresence.AnyExists(new[] { t })})");
+			BotDiagnostics.LogWorld($"[{challenge.Name}] RECIPE {ItemName(item)} station=[{string.Join(",", tiles)}] conds=[{string.Join(",", conds)}]");
+			foreach (var ingredient in recipe.requiredItem)
+				DiagnoseRecipes(challenge, ingredient.type, visited, depth + 1);
+		}
+	}
+
+	static string SafeMet(Condition c)
+	{
+		try { return c.IsMet().ToString(); }
+		catch { return "err"; }
+	}
+
+	static string TileName(int tile) =>
+		tile >= TileID.Count && TileLoader.GetTile(tile) is { } modTile ? $"{modTile.Mod.Name}:{modTile.Name}" : $"vanilla";
 
 	static string ClassifyMaterial(int item)
 	{

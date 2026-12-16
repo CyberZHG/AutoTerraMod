@@ -17,7 +17,8 @@ public enum Landmark
 	Temple,
 	Desert,
 	SulphurousSea,
-	BrimstoneCrag
+	BrimstoneCrag,
+	AstralInfection
 }
 
 public static class CalamityBiomes
@@ -44,7 +45,11 @@ public static class CalamityBiomes
 			("EssenceofHavoc", Landmark.Underworld),
 			("InfernalSuevite", Landmark.BrimstoneCrag),
 			("CryonicOre", Landmark.Snow),
-			("PerennialOre", Landmark.Hallow)
+			("PerennialOre", Landmark.Hallow),
+			("StarblightSoot", Landmark.AstralInfection),
+			("DubiousPlating", Landmark.AstralInfection),
+			("MysteriousCircuitry", Landmark.AstralInfection),
+			("TitanHeart", Landmark.AstralInfection)
 		};
 		foreach (var (name, land) in wanted)
 		{
@@ -62,6 +67,10 @@ public static class CalamityBiomes
 			if (tile >= 0)
 				TileLandmarks[tile] = Landmark.BrimstoneCrag;
 		}
+		foreach (var modTile in Terraria.ModLoader.ModContent.GetContent<Terraria.ModLoader.ModTile>())
+			if (modTile.Mod.Name == CalamityMod && modTile.Name.StartsWith("Astral")
+				&& Main.tileSolid[modTile.Type] && !Main.tileFrameImportant[modTile.Type])
+				TileLandmarks[modTile.Type] = Landmark.AstralInfection;
 	}
 
 	static int FindModTile(string internalName) =>
