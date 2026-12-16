@@ -46,6 +46,8 @@ public static class DraedonArsenal
 			if (part <= 0)
 				continue;
 			var step = ProgressionPlanner.Obtain(bot, part, 1);
+			if (step is BlockedStep)
+				ReportBlocked(bot, part);
 			if (step is not IdleStep)
 				return step;
 		}
@@ -59,6 +61,29 @@ public static class DraedonArsenal
 		yield return FindItem("DecryptionComputer");
 		yield return FindItem("PowerCellFactoryItem");
 		yield return schematic;
+	}
+
+	public static IEnumerable<int> LabParts(int summonItem)
+	{
+		int schematic = Gates(summonItem);
+		return schematic > 0 ? Parts(schematic) : Enumerable.Empty<int>();
+	}
+
+	static readonly Dictionary<int, uint> blockedLogged = new();
+
+	static void ReportBlocked(Bot bot, int part)
+	{
+		if (blockedLogged.TryGetValue(bot.FactionId, out uint at) && Main.GameUpdateCount - at < 1800)
+			return;
+		blockedLogged[bot.FactionId] = Main.GameUpdateCount;
+		foreach (var recipe in RecipeIndex.For(part))
+		{
+			string resolved = string.Join(" ", recipe.requiredItem.Select(ri => $"{Lang.GetItemNameValue(ri.type)}->{ProgressionPlanner.Obtain(bot, ri.type, ri.stack).GetType().Name}"));
+			string counts = string.Join(" ", recipe.requiredItem.Select(ri => $"{Lang.GetItemNameValue(ri.type)}:have{Inventory.Count(bot.Avatar, ri.type)}/store{Building.BaseStorage.Count(bot.Faction, ri.type)}/need{ri.stack}"));
+			string stations = string.Join(",", recipe.requiredTile.Where(t => t >= 0).Select(t => $"{t}:reach{Stations.IsReachableStation(bot.Faction, t, bot.CenterTile)}"));
+			string conds = string.Join("|", recipe.Conditions.Select(c => $"{c.Description.Value}:met{c.IsMet()}"));
+			BotDiagnostics.Log(bot, $"DRAEDON blocked on {Lang.GetItemNameValue(part)}: afield={Building.Outpost.IsAfield(bot)} conds=[{conds}] stations=[{stations}] resolved=[{resolved}] items=[{counts}]");
+		}
 	}
 
 	const uint ReadyLogTicks = 10 * 3600;

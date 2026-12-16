@@ -25,7 +25,11 @@ public static class BossPrep
 			if (Bosses.BossCredit.NextChallengeFor(bot.Faction) is { } challenge)
 			{
 				foreach (var trigger in challenge.Triggers.OfType<Bosses.SummonItemTrigger>())
+				{
 					AddIngredients(trigger.Item, IngredientDepth, items);
+					foreach (int part in Bosses.DraedonArsenal.LabParts(trigger.Item))
+						AddIngredients(part, IngredientDepth, items);
+				}
 			}
 			summonMaterials[bot.FactionId] = cached = (Main.GameUpdateCount, items);
 		}

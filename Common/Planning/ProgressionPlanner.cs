@@ -519,7 +519,7 @@ public static class ProgressionPlanner
 			return PlanStep.Blocked;
 		int stored = context.Fresh && depth == 0 || !Inventory.HasRoomForType(context.Bot.Avatar, itemType) ? 0 : BaseStorage.Count(context.Bot.Faction, itemType);
 		bool awayFromBase = !Shops.WithinShoppingTrip(context.Bot, context.Bot.Faction.BaseCenter);
-		if (stored > 0 && !awayFromBase)
+		if (stored > 0 && (!awayFromBase || BossPrep.IsSummonMaterial(context.Bot, itemType)))
 			return new WithdrawStep(itemType, Math.Min(stored, amount - have));
 		var local = ResolveWithoutStorage(context, itemType, amount, have, depth);
 		bool storageCovers = stored >= amount - have && local is GatherStep && !Outpost.IsAfield(context.Bot);
@@ -765,7 +765,8 @@ public static class ProgressionPlanner
 
 		public static PlanStep PlanPurchase(Bot bot, int itemType, int amount)
 	{
-		if (Shops.Offer(bot, itemType) is not var (seller, price) || !Shops.WithinShoppingTrip(bot, seller.Center) && !SurfaceShoppingTrip(bot, seller))
+		if (Shops.Offer(bot, itemType) is not var (seller, price)
+			|| !Shops.WithinShoppingTrip(bot, seller.Center) && !SurfaceShoppingTrip(bot, seller) && !BossPrep.IsSummonMaterial(bot, itemType))
 			return PlanStep.Blocked;
 		long coins = Utils.CoinsCount(out _, bot.Avatar.inventory);
 		return coins >= (long)price * amount ? new BuyStep(itemType, amount, seller.type) : PlanStep.Blocked;
@@ -793,7 +794,13 @@ public static class ProgressionPlanner
 					return false;
 				continue;
 			}
-			if (condition != Condition.NearWater || World.WaterFinder.NearestShore(bot.Faction.BaseTile) == null)
+			if (condition == Condition.NearWater)
+			{
+				if (World.WaterFinder.NearestShore(bot.Faction.BaseTile) == null)
+					return false;
+				continue;
+			}
+			if (!condition.IsMet())
 				return false;
 		}
 		return true;
