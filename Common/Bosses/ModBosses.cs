@@ -173,6 +173,7 @@ public sealed class ModBosses : ModSystem
 			BotDiagnostics.LogWorld($"WIRE sold={Planning.Shops.IsSold(ItemID.Wire)} mechanicPresent={wireSeller}");
 			foreach (var (label, center) in new[] { ("Hell", new Microsoft.Xna.Framework.Point(3654, 1096)), ("Jungle", new Microsoft.Xna.Framework.Point(3203, 807)), ("Planetoid", PlanetoidCenter(world)) })
 				LabSignature(label, center);
+			ScanAstral();
 			BotDiagnostics.LogWorld("=== END DRAEDON LAB DIAGNOSTIC ===");
 		}
 		catch (Exception e)
@@ -188,6 +189,26 @@ public sealed class ModBosses : ModSystem
 				if (Main.tile[x, y].HasTile && World.CalamityBiomes.TileLandmarks.TryGetValue(Main.tile[x, y].TileType, out var land) && land == World.Landmark.DraedonLab)
 					return true;
 		return false;
+	}
+
+	static void ScanAstral()
+	{
+		int count = 0, minX = int.MaxValue, maxX = int.MinValue, minY = int.MaxValue, maxY = int.MinValue;
+		for (int x = 10; x < Main.maxTilesX - 10; x += 4)
+			for (int y = 10; y < Main.maxTilesY - 10; y += 4)
+			{
+				var tile = Main.tile[x, y];
+				if (!tile.HasTile || !World.CalamityBiomes.TileLandmarks.TryGetValue(tile.TileType, out var land) || land != World.Landmark.AstralInfection)
+					continue;
+				count++;
+				if (x < minX) minX = x;
+				if (x > maxX) maxX = x;
+				if (y < minY) minY = y;
+				if (y > maxY) maxY = y;
+			}
+		BotDiagnostics.LogWorld(count == 0
+			? $"ASTRAL biome ABSENT (no astral tiles; downedMechBossAny={NPC.downedMechBossAny} downedMech1/2/3={NPC.downedMechBoss1}/{NPC.downedMechBoss2}/{NPC.downedMechBoss3})"
+			: $"ASTRAL biome present ~{count * 16} tiles X[{minX}..{maxX}] Y[{minY}..{maxY}] center~({(minX + maxX) / 2},{(minY + maxY) / 2}) downedMechAny={NPC.downedMechBossAny}");
 	}
 
 	static Microsoft.Xna.Framework.Point PlanetoidCenter(Type world)

@@ -30,11 +30,44 @@ public static class CalamityBiomes
 	public static readonly Dictionary<int, Landmark> ItemGrounds = new();
 	public static readonly Dictionary<int, Landmark?> ChestItems = new();
 
+	static bool astralTilesSeen;
+	static uint astralScanTick;
+
+	public static bool AstralActive
+	{
+		get
+		{
+			if (!NPC.downedMechBossAny)
+				return false;
+			if (astralTilesSeen)
+				return true;
+			if (astralScanTick != 0 && Main.GameUpdateCount - astralScanTick < 1800)
+				return false;
+			astralScanTick = Main.GameUpdateCount == 0 ? 1 : Main.GameUpdateCount;
+			astralTilesSeen = AstralTilesExist();
+			return astralTilesSeen;
+		}
+	}
+
+	static bool AstralTilesExist()
+	{
+		for (int x = 10; x < Main.maxTilesX - 10; x += 4)
+			for (int y = 10; y < Main.maxTilesY - 10; y += 4)
+			{
+				var tile = Main.tile[x, y];
+				if (tile.HasTile && TileLandmarks.TryGetValue(tile.TileType, out var land) && land == Landmark.AstralInfection)
+					return true;
+			}
+		return false;
+	}
+
 	public static void Reset()
 	{
 		TileLandmarks.Clear();
 		ItemGrounds.Clear();
 		ChestItems.Clear();
+		astralTilesSeen = false;
+		astralScanTick = 0;
 	}
 
 	public static void Resolve()

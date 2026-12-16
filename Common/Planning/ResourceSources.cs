@@ -123,7 +123,7 @@ public static class ResourceSources
 			return new ChestSource(chestGround);
 		tileSources ??= BuildTileSources();
 		if (tileSources.TryGetValue(itemType, out var tileSource))
-			return tileSource;
+			return Gate(tileSource);
 		if (RecipeIndex.For(itemType).Count > 0)
 			return null;
 		npcSources ??= BuildNpcSources();
@@ -132,8 +132,20 @@ public static class ResourceSources
 		if (HuntingGrounds.TryGetValue(itemType, out var ground))
 			return npcSource with { Ground = ground };
 		if (World.CalamityBiomes.ItemGrounds.TryGetValue(itemType, out var calamity))
-			return npcSource with { Ground = calamity };
+			return Gate(npcSource with { Ground = calamity });
 		return npcSource;
+	}
+
+	static ResourceSource Gate(ResourceSource source)
+	{
+		var ground = source switch
+		{
+			TileSource tile => tile.Ground,
+			NpcSource npc => npc.Ground,
+			ChestSource chest => chest.Ground,
+			_ => null
+		};
+		return ground == World.Landmark.AstralInfection && !World.CalamityBiomes.AstralActive ? null : source;
 	}
 
 	public static bool HasDropSource(int itemType)
