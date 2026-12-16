@@ -631,7 +631,7 @@ public static class ProgressionPlanner
 			var accepted = RecipeIndex.AcceptedTypes(recipe, required);
 			if (context.CountAny(accepted) >= required.stack * crafts)
 				continue;
-			if (accepted.All(type => Bosses.BossDrops.SourceOf(type) is { } boss && !Bosses.BossCredit.HasDefeated(context.Bot.Faction, boss) && Building.BaseStorage.Count(context.Bot.Faction, type) == 0 && RecipeIndex.For(type).Count == 0))
+			if (accepted.All(type => Bosses.BossDrops.SourceOf(type) is { } boss && !Bosses.BossCredit.HasDefeated(context.Bot.Faction, boss) && Building.BaseStorage.Count(context.Bot.Faction, type) == 0 && RecipeIndex.For(type).Count == 0 && ResourceSources.For(type) == null))
 				return true;
 		}
 		return false;

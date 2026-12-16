@@ -139,15 +139,16 @@ public static class DraedonArsenal
 
 	public static void ReportSummon(Bot bot, int summonItem, PlanStep obtain, int schematic)
 	{
-		if (InternalName(summonItem) is not { } name || !SummonSchematic.ContainsKey(name))
+		if (!BotDiagnostics.Enabled || InternalName(summonItem) is not { } name || !SummonSchematic.ContainsKey(name))
 			return;
 		int key = bot.FactionId * 100000 + summonItem;
 		if (summonLogged.TryGetValue(key, out uint at) && Main.GameUpdateCount - at < 600)
 			return;
 		summonLogged[key] = Main.GameUpdateCount;
 		string recipes = string.Join(" ; ", RecipeIndex.For(summonItem).Select(r =>
-			"conds=[" + string.Join("|", r.Conditions.Select(c => $"{c.Description.Value}:met{c.IsMet()}")) + "] items=["
-			+ string.Join(",", r.requiredItem.Select(ri => $"{Lang.GetItemNameValue(ri.type)}x{ri.stack}:have{Inventory.Count(bot.Avatar, ri.type)}")) + "]"));
+			"tiles=[" + string.Join(",", r.requiredTile.Where(t => t >= 0).Select(t => $"{t}:reach{Stations.IsReachableStation(bot.Faction, t, bot.CenterTile)}:base{Stations.BaseHas(bot.Faction, t)}")) + "] "
+			+ "conds=[" + string.Join("|", r.Conditions.Select(c => $"{c.Description.Value}:met{c.IsMet()}")) + "] items=["
+			+ string.Join(",", r.requiredItem.Select(ri => $"{Lang.GetItemNameValue(ri.type)}x{ri.stack}:have{Inventory.Count(bot.Avatar, ri.type)}/store{Building.BaseStorage.Count(bot.Faction, ri.type)}->{ProgressionPlanner.Obtain(bot, ri.type, ri.stack).GetType().Name}")) + "]"));
 		BotDiagnostics.Log(bot, $"SUMMON {Lang.GetItemNameValue(summonItem)}: obtain={obtain.GetType().Name} gate={schematic} T2={DraedonMachines.TierUnlocked(2)} {recipes}");
 	}
 
