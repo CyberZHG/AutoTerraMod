@@ -81,7 +81,7 @@ public static class CalamityBiomes
 		{
 			int item = FindModItem(name);
 			if (item >= 0)
-				ChestItems[item] = Landmark.DraedonLab;
+				ChestItems[item] = null;
 		}
 	}
 

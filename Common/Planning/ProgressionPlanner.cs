@@ -552,6 +552,12 @@ public static class ProgressionPlanner
 		if (CanAffordEasily(context.Bot, itemType, amount - have))
 			return PlanPurchase(context.Bot, itemType, amount - have);
 		var source = ResourceSources.For(itemType);
+		if (source is ChestSource)
+		{
+			var chestKnowledge = Systems.BotWorldSystem.KnowledgeOf(context.Bot.Faction);
+			bool known = chestKnowledge.UnlootedChests.Any(index => chestKnowledge.MayLoot(index) && Main.chest[index].item.Any(i => i != null && i.type == itemType && i.stack > 0));
+			return known ? new GatherStep(itemType, amount - have, source) : new ScoutStep(World.Landmark.DraedonLab, false);
+		}
 		if (source is TileSource { IsTree: false } blastable && NeedsBombsFor(context.Bot, blastable)
 			&& Resolve(context, Terraria.ID.ItemID.Bomb, HellstoneBombs, depth + 1) is { } bombs and not BlockedStep and not IdleStep)
 			return bombs;
@@ -567,7 +573,7 @@ public static class ProgressionPlanner
 			&& Systems.BotWorldSystem.KnowledgeOf(context.Bot.Faction).NearestKnown(context.Bot.CenterTile, trees.TileTypes, NoExclusions, NearbyTreeTiles) == null)
 			return PlanStep.Blocked;
 		if (source != null)
-			return UnknownGround(context.Bot, source) is World.Landmark ground ? new ScoutStep(ground, source is ChestSource) : new GatherStep(itemType, amount - have, source);
+			return UnknownGround(context.Bot, source) is World.Landmark ground ? new ScoutStep(ground, false) : new GatherStep(itemType, amount - have, source);
 		foreach (var recipe in RecipeIndex.For(itemType).OrderBy(UsesWood).ThenBy(recipe => recipe.requiredTile.Contains(Terraria.ID.TileID.DemonAltar) ? 1 : 0))
 		{
 			int crafts = (amount - have + recipe.createItem.stack - 1) / Math.Max(1, recipe.createItem.stack);

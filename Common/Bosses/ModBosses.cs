@@ -151,6 +151,25 @@ public sealed class ModBosses : ModSystem
 				int inChests = Main.chest.Where(c => c != null).SelectMany(c => c.item).Where(i => i != null && i.type == it).Sum(i => i.stack);
 				BotDiagnostics.LogWorld($"STOCK {nm}#{it}: inChests={inChests}");
 			}
+			foreach (var (nm, it) in new[] { ("Station", FindCalamityItem("ChargingStationItem")), ("Factory", FindCalamityItem("PowerCellFactoryItem")), ("Circuitry", FindCalamityItem("MysteriousCircuitry")), ("Plating", FindCalamityItem("DubiousPlating")) })
+			{
+				var cs = Main.chest.Where(c => c != null && c.item.Any(i => i != null && i.type == it && i.stack > 0)).ToList();
+				if (cs.Count == 0)
+				{
+					BotDiagnostics.LogWorld($"PARTCHESTS {nm}#{it}: none");
+					continue;
+				}
+				var ys = cs.Select(c => c.y).OrderBy(y => y).ToList();
+				int surf = (int)Main.worldSurface, rock = (int)Main.rockLayer;
+				int nSurf = cs.Count(c => c.y < surf), nCav = cs.Count(c => c.y >= rock), nLab = cs.Count(c => NearLabTile(c.x, c.y));
+				BotDiagnostics.LogWorld($"PARTCHESTS {nm}#{it}: chests={cs.Count} Ymin={ys[0]} Ymed={ys[ys.Count / 2]} Ymax={ys[^1]} surface(<{surf})={nSurf} cavern(>={rock})={nCav} labAdjacent={nLab} shallow=[{string.Join(",", cs.OrderBy(c => c.y).Take(5).Select(c => $"({c.x},{c.y})"))}]");
+			}
+			foreach (var (label, nm) in new[] { ("CodebreakerBase", "CodebreakerBase"), ("DecryptionComputer", "DecryptionComputer"), ("SchematicPlanetoid", "EncryptedSchematicPlanetoid"), ("SchematicJungle", "EncryptedSchematicJungle") })
+				DiagnoseIngredients(label, FindCalamityItem(nm));
+			var townNpcs = Main.npc.Where(n => n != null && n.active && n.townNPC).Select(n => Lang.GetNPCNameValue(n.type)).Distinct();
+			BotDiagnostics.LogWorld($"TOWNNPCS present=[{string.Join(",", townNpcs)}]");
+			bool wireSeller = Main.npc.Any(n => n != null && n.active && n.townNPC && n.type == NPCID.Mechanic);
+			BotDiagnostics.LogWorld($"WIRE sold={Planning.Shops.IsSold(ItemID.Wire)} mechanicPresent={wireSeller}");
 			foreach (var (label, center) in new[] { ("Hell", new Microsoft.Xna.Framework.Point(3654, 1096)), ("Jungle", new Microsoft.Xna.Framework.Point(3203, 807)), ("Planetoid", PlanetoidCenter(world)) })
 				LabSignature(label, center);
 			BotDiagnostics.LogWorld("=== END DRAEDON LAB DIAGNOSTIC ===");
@@ -159,6 +178,15 @@ public sealed class ModBosses : ModSystem
 		{
 			BotDiagnostics.LogWorld($"DRAEDON LAB DIAGNOSTIC failed: {e}");
 		}
+	}
+
+	static bool NearLabTile(int cx, int cy)
+	{
+		for (int x = cx - 6; x <= cx + 6; x++)
+			for (int y = cy - 6; y <= cy + 6; y++)
+				if (Main.tile[x, y].HasTile && World.CalamityBiomes.TileLandmarks.TryGetValue(Main.tile[x, y].TileType, out var land) && land == World.Landmark.DraedonLab)
+					return true;
+		return false;
 	}
 
 	static Microsoft.Xna.Framework.Point PlanetoidCenter(Type world)
@@ -336,7 +364,17 @@ public sealed class ModBosses : ModSystem
 	};
 
 	static string TileName(int tile) =>
-		tile >= TileID.Count && TileLoader.GetTile(tile) is { } modTile ? $"{modTile.Mod.Name}:{modTile.Name}" : $"vanilla";
+		tile >= TileID.Count && TileLoader.GetTile(tile) is { } modTile ? $"{modTile.Mod.Name}:{modTile.Name}" : $"vanilla#{tile}";
+
+	static void DiagnoseIngredients(string label, int item)
+	{
+		foreach (var recipe in RecipeIndex.For(item))
+		{
+			var tiles = recipe.requiredTile.Where(t => t >= 0).Select(t => $"{TileName(t)}present={World.TilePresence.AnyExists(new[] { t })}");
+			var ings = recipe.requiredItem.Select(ri => $"{(ContentSamples.ItemsByType.TryGetValue(ri.type, out var s) ? s.ModItem?.Name ?? Lang.GetItemNameValue(ri.type) : ri.type.ToString())}x{ri.stack}[{DescribeSource(ri.type)} recipes={RecipeIndex.For(ri.type).Count} shop={Shops.IsSold(ri.type)}]");
+			BotDiagnostics.LogWorld($"INGRED {label} station=[{string.Join(",", tiles)}] conds=[{string.Join(",", recipe.Conditions.Select(c => SafeMet(c)))}] items=[{string.Join(" ", ings)}]");
+		}
+	}
 
 	static string ClassifyMaterial(int item)
 	{

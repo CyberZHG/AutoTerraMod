@@ -62,7 +62,7 @@ public sealed class LootTask : BotTask
 	public override void Tick()
 	{
 		var chest = chestIndex >= 0 ? Main.chest[chestIndex] : null;
-		if (chest == null || chest.x != chestAt.X || chest.y != chestAt.Y || !IsLootable(chest))
+		if (chest == null || chest.x != chestAt.X || chest.y != chestAt.Y || !IsLootable(chest, QuestChest(chest)))
 		{
 			IsFinished = true;
 			return;
@@ -208,10 +208,14 @@ public sealed class LootTask : BotTask
 	int WantedChest(FactionKnowledge knowledge)
 	{
 		int itemType = Bot.Brain.Plan is Planning.GatherStep { ItemType: int planned } ? planned : -1;
+		bool chestItem = itemType >= 0 && Planning.ResourceSources.For(itemType) is Planning.ChestSource;
+		int gatherDetour = chestItem ? ChestItemDetour : GatherDetour;
 		bool knownTemple = knowledge.LandmarkOf(World.Landmark.Temple) != null;
 		return Enumerable.Range(0, Main.maxChests)
-			.Where(index => Main.chest[index] is Chest chest && (WalkCost(chest) < GatherDetour && chest.item.Any(item => item?.type == itemType && item.stack > 0) || WalkCost(chest) < SummonDetour && chest.item.Any(item => item != null && item.stack > 0 && Junk.IsBossSummon(item)))
-				&& IsLootable(chest) && knowledge.MayLoot(index) && IsExposed(chest)
+			.Where(index => Main.chest[index] is Chest chest
+				&& (WalkCost(chest) < gatherDetour && chest.item.Any(item => item?.type == itemType && item.stack > 0) && IsLootable(chest, chestItem)
+					|| WalkCost(chest) < SummonDetour && chest.item.Any(item => item != null && item.stack > 0 && Junk.IsBossSummon(item)) && IsLootable(chest))
+				&& knowledge.MayLoot(index) && IsExposed(chest)
 				&& (!wantedRetryAt.TryGetValue(index, out uint retryAt) || Main.GameUpdateCount >= retryAt)
 				&& (knowledge.KnowsChest(index) || knowledge.IsExplored(chest.x / FactionKnowledge.ExploreCell, chest.y / FactionKnowledge.ExploreCell)
 					|| knownTemple && Navigation.PathFinder.InsideMaze(new Point(chest.x, chest.y))))
@@ -223,6 +227,7 @@ public sealed class LootTask : BotTask
 	const int ClimbCostFactor = 2;
 	const int SummonDetour = 150;
 	const int GatherDetour = 300;
+	const int ChestItemDetour = 6000;
 
 	int WalkCost(Chest chest) => System.Math.Abs(chest.x - Bot.CenterTile.X) + ClimbCostFactor * System.Math.Abs(chest.y - Bot.CenterTile.Y);
 
@@ -235,11 +240,15 @@ public sealed class LootTask : BotTask
 		.DefaultIfEmpty(-1)
 		.First();
 
-	bool IsLootable(Chest chest) =>
+	bool IsLootable(Chest chest, bool allowInBase = false) =>
 		Main.tile[chest.x, chest.y].HasTile && TileID.Sets.BasicChest[Main.tile[chest.x, chest.y].TileType]
 		&& (!Chest.IsLocked(chest.x, chest.y) || UnlockableLihzahrd(chest))
-		&& !IsAtAnyBase(chest)
+		&& (allowInBase || !IsAtAnyBase(chest))
 		&& Main.LocalPlayer.chest != System.Array.IndexOf(Main.chest, chest);
+
+	bool QuestChest(Chest chest) =>
+		Bot.Brain.Plan is Planning.GatherStep { ItemType: int it } && Planning.ResourceSources.For(it) is Planning.ChestSource
+		&& chest.item.Any(i => i != null && i.type == it && i.stack > 0);
 
 	const int LihzahrdChestStyle = 16;
 
