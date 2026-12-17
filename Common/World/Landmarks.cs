@@ -116,6 +116,7 @@ public static class CalamityBiomes
 			if (item >= 0)
 				ChestItems[item] = null;
 		}
+		ChestItems[ItemID.LihzahrdPowerCell] = Landmark.Temple;
 	}
 
 	static int FindModTile(string internalName) =>

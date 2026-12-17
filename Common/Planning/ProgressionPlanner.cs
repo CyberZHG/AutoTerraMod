@@ -556,7 +556,7 @@ public static class ProgressionPlanner
 		{
 			var chestKnowledge = Systems.BotWorldSystem.KnowledgeOf(context.Bot.Faction);
 			bool known = chestKnowledge.UnlootedChests.Any(index => chestKnowledge.MayLoot(index) && Main.chest[index].item.Any(i => i != null && i.type == itemType && i.stack > 0));
-			return known ? new GatherStep(itemType, amount - have, source) : new ScoutStep(World.Landmark.DraedonLab, false);
+			return known ? new GatherStep(itemType, amount - have, source) : new ScoutStep((source as ChestSource)?.Ground ?? World.Landmark.DraedonLab, false);
 		}
 		if (source is TileSource { IsTree: false } blastable && NeedsBombsFor(context.Bot, blastable)
 			&& Resolve(context, Terraria.ID.ItemID.Bomb, HellstoneBombs, depth + 1) is { } bombs and not BlockedStep and not IdleStep)
