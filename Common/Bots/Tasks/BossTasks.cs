@@ -363,7 +363,9 @@ public sealed class SummonTask : BotTask
 			closestApproachAt = Main.GameUpdateCount;
 		}
 		bool noLongerApproaching = Main.GameUpdateCount - closestApproachAt > ApproachPatienceTicks;
-		if ((noWayCloser || noLongerApproaching) && step.Trigger is SummonItemTrigger { CanUseHere: { } canUseHere } && canUseHere(Avatar))
+		if ((noWayCloser || noLongerApproaching)
+			&& (step.Trigger is SummonItemTrigger { CanUseHere: { } canUseHere } && canUseHere(Avatar)
+				|| step.Trigger is BaitTrigger && Avatar.ZoneBeach))
 		{
 			relocated = GroundBelow();
 			Bot.Faction.Rally = (relocated.Value, Main.GameUpdateCount + RallyTicks);
