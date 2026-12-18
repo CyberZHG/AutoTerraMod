@@ -2246,6 +2246,7 @@ public static class ProgressionGoals
 			new int[] { ItemID.ShroomiteHeadgear, ItemID.ShroomiteMask, ItemID.ShroomiteHelmet }, new int[] { ItemID.ShroomiteBreastplate }, new int[] { ItemID.ShroomiteLeggings });
 		AddOptionalSet(goals, new[] { CombatStyle.Magic },
 			new int[] { ItemID.SpectreHood, ItemID.SpectreMask }, new int[] { ItemID.SpectreRobe }, new int[] { ItemID.SpectrePants });
+		goals.Add(new StationGoal(TileID.LunarCraftingStation, ItemID.LunarCraftingStation));
 		goals.Add(new GearGoal(GearKind.Body, ItemID.SolarFlareBreastplate));
 		goals.Add(new GearGoal(GearKind.Head, ItemID.SolarFlareHelmet));
 		goals.Add(new GearGoal(GearKind.Legs, ItemID.SolarFlareLeggings));
