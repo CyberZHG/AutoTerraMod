@@ -175,6 +175,7 @@ public sealed class ModBosses : ModSystem
 				LabSignature(label, center);
 			ScanAstral();
 			ScanFrontier();
+			ScanLunar();
 			BotDiagnostics.LogWorld("=== END DRAEDON LAB DIAGNOSTIC ===");
 		}
 		catch (Exception e)
@@ -229,6 +230,32 @@ public sealed class ModBosses : ModSystem
 			var know = Systems.BotWorldSystem.KnowledgeOf(faction);
 			string Pos(World.Landmark l) => know.LandmarkOf(l)?.ToString() ?? "unknown";
 			BotDiagnostics.LogWorld($"FRONTIER {faction.Name}: Crag={Pos(World.Landmark.BrimstoneCrag)} Temple={Pos(World.Landmark.Temple)} Ocean={Pos(World.Landmark.Ocean)} Jungle={Pos(World.Landmark.Jungle)}");
+		}
+	}
+
+	static void ScanLunar()
+	{
+		int manip = ItemID.LunarCraftingStation;
+		foreach (var faction in Systems.BotWorldSystem.Factions)
+		{
+			bool placed = Stations.BaseHas(faction, TileID.LunarCraftingStation);
+			int stored = Building.BaseStorage.Count(faction, manip);
+			int carried = Systems.BotWorldSystem.Bots.Where(b => b.FactionId == faction.Id).Sum(b => Inventory.Count(b.Avatar, manip));
+			int Frag(int t) => Building.BaseStorage.Count(faction, t);
+			BotDiagnostics.LogWorld($"LUNAR {faction.Name}: manipPlaced={placed} manipStored={stored} carried={carried} frags Solar={Frag(ItemID.FragmentSolar)} Vortex={Frag(ItemID.FragmentVortex)} Nebula={Frag(ItemID.FragmentNebula)} Stardust={Frag(ItemID.FragmentStardust)} sigilStored={Frag(ItemID.CelestialSigil)}");
+		}
+		foreach (var recipe in RecipeIndex.For(ItemID.CelestialSigil))
+		{
+			string ings = string.Join(", ", recipe.requiredItem.Where(i => i != null && !i.IsAir).Select(i => $"{i.Name}x{i.stack}"));
+			string tiles = string.Join(", ", recipe.requiredTile.Where(t => t >= 0).Select(t => TileID.Search.TryGetName(t, out var n) ? n : $"#{t}"));
+			BotDiagnostics.LogWorld($"SIGILRECIPE ings=[{ings}] tiles=[{tiles}]");
+		}
+		foreach (var faction in Systems.BotWorldSystem.Factions)
+		{
+			var next = Bosses.BossCredit.NextChallengeFor(faction);
+			bool wants = next?.BossType == NPCID.MoonLordCore || faction.WantsRefight(NPCID.MoonLordCore);
+			var summoner = Systems.BotWorldSystem.Bots.FirstOrDefault(b => b.FactionId == faction.Id && b.IsAlive && BossGoal.IsSummoner(b));
+			BotDiagnostics.LogWorld($"MLSTATE {faction.Name}: next={next?.Name ?? "none"} wantsMoonLord={wants} summoner={(summoner != null ? summoner.Id.ToString() : "NONE")}");
 		}
 	}
 
