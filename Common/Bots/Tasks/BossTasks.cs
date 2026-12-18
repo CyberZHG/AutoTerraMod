@@ -574,15 +574,6 @@ public sealed class SummonTask : BotTask
 		var pole = Inventory.Items(Avatar).Where(BossRituals.IsFishingPole).MaxBy(item => item.fishingPole);
 		if (bait == null || pole == null)
 			return Abandon("no bait or fishing pole");
-		if (castAt == 0 || Main.GameUpdateCount - castAt > CastWaitTicks * 4)
-		{
-			castAt = Main.GameUpdateCount;
-			Bot.Hands.CastLine(pole, water);
-			return false;
-		}
-		if (Main.GameUpdateCount - castAt < CastWaitTicks)
-			return false;
-		castAt = 0;
 		Bot.Hands.CastLine(pole, water);
 		using (AvatarPresence.Enter())
 		{
@@ -594,8 +585,6 @@ public sealed class SummonTask : BotTask
 		return true;
 	}
 
-	const uint CastWaitTicks = 90;
-	uint castAt;
 
 	NPC Lacewing() =>
 		Main.npc.FirstOrDefault(npc => npc.active && npc.type == NPCID.EmpressButterfly && Vector2.Distance(npc.Center, Bot.Center) < LacewingSearchRadius);
