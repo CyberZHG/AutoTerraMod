@@ -45,6 +45,8 @@ public sealed class SummonGift : ModSystem
 			}
 			if (Main.hardMode && !NPC.downedFishron && Building.BaseStorage.Count(faction, ItemID.TruffleWorm) == 0)
 				Give(faction, ItemID.TruffleWorm, SingleAmount);
+			if (NPC.downedGolemBoss && !NPC.downedEmpressOfLight && Building.BaseStorage.Count(faction, ItemID.EmpressButterfly) == 0)
+				Give(faction, ItemID.EmpressButterfly, SingleAmount);
 		}
 	}
 

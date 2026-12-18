@@ -241,7 +241,7 @@ public sealed class BossCredit : GlobalNPC
 		BotWorldSystem.Relation != FactionRelation.War && IsOptional(challenge) && !HasDefeated(faction, challenge) && faction.BossDpsCalibration.ContainsKey(challenge.BossType);
 
 	public static bool Deferred(Faction faction, BossChallenge challenge) =>
-		IsOptional(challenge) && !(challenge.BossType == NPCID.DukeFishron && NPC.downedGolemBoss) ||
+		IsOptional(challenge) && !((challenge.BossType == NPCID.DukeFishron || challenge.BossType == NPCID.HallowBoss) && NPC.downedGolemBoss) ||
 		challenge.BossType == NPCID.SkeletronHead && !NPC.AnyNPCs(NPCID.OldMan)
 		&& (!NPC.AnyNPCs(NPCID.Clothier) || !BotWorldSystem.Bots.Any(bot => bot.FactionId == faction.Id && Inventory.Count(bot.Avatar, ItemID.ClothierVoodooDoll) > 0));
 
