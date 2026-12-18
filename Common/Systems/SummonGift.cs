@@ -33,19 +33,28 @@ public sealed class SummonGift : ModSystem
 			return;
 		foreach (var faction in BotWorldSystem.Factions)
 		{
-			if (granted.Contains(faction.Id) || Building.BaseStorage.ChestIndices(faction).Count == 0)
+			if (Building.BaseStorage.ChestIndices(faction).Count == 0)
 				continue;
-			foreach (int type in Gifts)
-				Give(faction, type);
-			granted.Add(faction.Id);
-			Mod.Logger.Info($"summon gift: {faction.Name} got {Amount} of each of {string.Join(", ", Gifts.Select(Lang.GetItemNameValue))}");
+			if (!granted.Contains(faction.Id))
+			{
+				foreach (int type in Gifts)
+					Give(faction, type);
+				granted.Add(faction.Id);
+				Mod.Logger.Info($"summon gift: {faction.Name} got {Amount} of each of {string.Join(", ", Gifts.Select(Lang.GetItemNameValue))}");
+				continue;
+			}
+			if (Main.hardMode && !NPC.downedFishron && Building.BaseStorage.Count(faction, ItemID.TruffleWorm) == 0)
+				Give(faction, ItemID.TruffleWorm, SingleAmount);
 		}
 	}
 
-	static void Give(Factions.Faction faction, int type)
+	static void Give(Factions.Faction faction, int type) =>
+		Give(faction, type, ContentSamples.ItemsByType[type].maxStack == 1 ? SingleAmount : Amount);
+
+	static void Give(Factions.Faction faction, int type, int count)
 	{
 		var near = faction.BaseTile.ToWorldCoordinates();
-		for (int left = ContentSamples.ItemsByType[type].maxStack == 1 ? SingleAmount : Amount; left > 0;)
+		for (int left = count; left > 0;)
 		{
 			var item = new Item(type);
 			item.stack = System.Math.Min(left, item.maxStack);
