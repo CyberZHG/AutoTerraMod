@@ -67,7 +67,6 @@ public sealed class SummonTask : BotTask
 		travelFailures = 0;
 		closestApproach = float.MaxValue;
 		closestApproachAt = Main.GameUpdateCount;
-		lacewing = null;
 		extensions = 0;
 		headcount = null;
 		relocated = null;
@@ -554,10 +553,7 @@ public sealed class SummonTask : BotTask
 	}
 
 	const float CastRadius = 16f * 15f;
-	const float LacewingSearchRadius = 16f * 80f;
 	const float LacewingWaitRadius = 16f * 30f;
-
-	NPC lacewing;
 
 	bool ConsumeAndSpawn(int itemType)
 	{
@@ -588,55 +584,22 @@ public sealed class SummonTask : BotTask
 		return true;
 	}
 
-
-	NPC Lacewing() =>
-		Main.npc.FirstOrDefault(npc => npc.active && npc.type == NPCID.EmpressButterfly && Vector2.Distance(npc.Center, Bot.Center) < LacewingSearchRadius);
-
-	NPC ReleaseLacewing()
-	{
-		if (!Avatar.ZoneHallow)
-			return null;
-		var critter = Inventory.Items(Avatar).FirstOrDefault(item => item.type == ItemID.EmpressButterfly);
-		if (critter == null)
-			return null;
-		int index = NPC.NewNPC(new EntitySource_Misc("AutoTerraMod:ReleaseCritter"), (int)Bot.Center.X, (int)Bot.Center.Y, NPCID.EmpressButterfly);
-		Inventory.ConsumeOne(Avatar, critter);
-		return Main.npc[index];
-	}
-
 	bool KillLacewing()
 	{
-		if (lacewing == null)
-		{
-			lacewing = Lacewing() ?? ReleaseLacewing();
-			if (lacewing == null)
-			{
-				if (Main.GameUpdateCount % 600 == 0)
-					BotDiagnostics.Log(Bot, $"waiting for a Prismatic Lacewing at {Bot.CenterTile}");
-				Bot.Watchdog.RecordProgress();
-				return false;
-			}
-		}
-		if (!lacewing.active || lacewing.type != NPCID.EmpressButterfly)
-		{
-			if (!NPC.AnyNPCs(NPCID.HallowBoss))
-				using (AvatarPresence.Enter())
-					NPC.SpawnOnPlayer(Avatar.whoAmI, NPCID.HallowBoss);
+		if (NPC.AnyNPCs(NPCID.HallowBoss))
 			return true;
+		var critter = Inventory.Items(Avatar).FirstOrDefault(item => item.type == ItemID.EmpressButterfly);
+		if (critter == null)
+		{
+			if (Main.GameUpdateCount % 600 == 0)
+				BotDiagnostics.Log(Bot, $"waiting for a Prismatic Lacewing at {Bot.CenterTile}");
+			Bot.Watchdog.RecordProgress();
+			return false;
 		}
-		var weapon = Bot.Hands.BestWeapon();
-		if (weapon == null)
-			return Abandon("no weapon");
-		Bot.Motor.Face(lacewing.Center);
-		if (BotHands.IsProjectileWeapon(weapon))
-			Bot.Hands.Fire(lacewing, weapon);
-		else if (Bot.Hands.InMeleeReach(lacewing, weapon))
-			using (AvatarPresence.Enter())
-				Bot.Hands.Strike(lacewing, weapon);
-		else
-			Bot.Motor.MoveTo(lacewing.Center, 16f);
-		Bot.Watchdog.RecordProgress();
-		return false;
+		using (AvatarPresence.Enter())
+			NPC.SpawnOnPlayer(Avatar.whoAmI, NPCID.HallowBoss);
+		Inventory.ConsumeOne(Avatar, critter);
+		return true;
 	}
 
 	bool StrikeDevotee(Vector2 devoteeCenter)
