@@ -976,6 +976,8 @@ public sealed class ScoutTask : BotTask
 	{
 		var here = Bot.CenterTile;
 		var knowledge = BotWorldSystem.KnowledgeOf(Bot.Faction);
+		if (step.Seek is Point seek)
+			return OpenTileNear(seek).ToWorldCoordinates(8f, 0f);
 		if (step.Landmark == Landmark.Underworld)
 			return new Vector2(UnderworldShaftColumn(here) * 16f, (Main.UnderworldLayer + UnderworldDepth) * 16f);
 		if (step.Landmark == Landmark.Temple && knowledge.LandmarkOf(Landmark.Temple) is Point temple)
@@ -1357,6 +1359,8 @@ public sealed class ScoutTask : BotTask
 	bool Discovered()
 	{
 		var knowledge = BotWorldSystem.KnowledgeOf(Bot.Faction);
+		if (step.Seek is Point seek)
+			return knowledge.UnlootedChests.Any(index => Main.chest[index].x == seek.X && Main.chest[index].y == seek.Y);
 		if (SearchingShrines)
 		{
 			bool found = step.SeekTile >= 0 ? BossRituals.KnowsTile(Bot, step.SeekTile) : BossRituals.KnowsShrine(Bot, step.Landmark);

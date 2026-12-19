@@ -556,7 +556,8 @@ public static class ProgressionPlanner
 		{
 			var chestKnowledge = Systems.BotWorldSystem.KnowledgeOf(context.Bot.Faction);
 			bool known = chestKnowledge.UnlootedChests.Any(index => chestKnowledge.MayLoot(index) && Main.chest[index].item.Any(i => i != null && i.type == itemType && i.stack > 0));
-			return known ? new GatherStep(itemType, amount - have, source) : new ScoutStep((source as ChestSource)?.Ground ?? World.Landmark.DraedonLab, false);
+			var ground = (source as ChestSource)?.Ground ?? World.Landmark.DraedonLab;
+			return known ? new GatherStep(itemType, amount - have, source) : new ScoutStep(ground, false, Seek: ChestHolding(context.Bot, itemType, ground));
 		}
 		if (source is TileSource { IsTree: false } blastable && NeedsBombsFor(context.Bot, blastable)
 			&& Resolve(context, Terraria.ID.ItemID.Bomb, HellstoneBombs, depth + 1) is { } bombs and not BlockedStep and not IdleStep)
@@ -583,6 +584,31 @@ public static class ProgressionPlanner
 		}
 		WishBossDrop(context.Bot, itemType);
 		return PlanPurchase(context.Bot, itemType, amount - have);
+	}
+
+	static Point? ChestHolding(Bot bot, int itemType, World.Landmark ground)
+	{
+		if (ground == World.Landmark.Temple)
+			return null;
+		var knowledge = Systems.BotWorldSystem.KnowledgeOf(bot.Faction);
+		var here = bot.CenterTile;
+		Point? best = null;
+		long bestCost = long.MaxValue;
+		for (int index = 0; index < Main.maxChests; index++)
+		{
+			var chest = Main.chest[index];
+			if (chest == null || !knowledge.MayLoot(index))
+				continue;
+			if (!chest.item.Any(i => i != null && i.type == itemType && i.stack > 0))
+				continue;
+			long cost = (long)Math.Abs(chest.x - here.X) + 2L * Math.Abs(chest.y - here.Y);
+			if (cost < bestCost)
+			{
+				bestCost = cost;
+				best = new Point(chest.x, chest.y);
+			}
+		}
+		return best;
 	}
 
 	public static PlanStep ObtainPlatforms(Bot bot, int amount) =>
