@@ -110,7 +110,8 @@ public static class CalamityBiomes
 			else if (modTile.Name.StartsWith("Laboratory"))
 				TileLandmarks[modTile.Type] = Landmark.DraedonLab;
 		}
-		foreach (var name in new[] { "ChargingStationItem", "PowerCellFactoryItem", "MysteriousCircuitry", "DubiousPlating" })
+		foreach (var name in new[] { "ChargingStationItem", "PowerCellFactoryItem", "MysteriousCircuitry", "DubiousPlating",
+			"EncryptedSchematicHell", "EncryptedSchematicIce", "EncryptedSchematicJungle", "EncryptedSchematicPlanetoid", "EncryptedSchematicSunkenSea" })
 		{
 			int item = FindModItem(name);
 			if (item >= 0)
