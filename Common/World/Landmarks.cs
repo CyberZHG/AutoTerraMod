@@ -110,12 +110,22 @@ public static class CalamityBiomes
 			else if (modTile.Name.StartsWith("Laboratory"))
 				TileLandmarks[modTile.Type] = Landmark.DraedonLab;
 		}
-		foreach (var name in new[] { "ChargingStationItem", "PowerCellFactoryItem", "MysteriousCircuitry", "DubiousPlating",
-			"EncryptedSchematicHell", "EncryptedSchematicIce", "EncryptedSchematicJungle", "EncryptedSchematicPlanetoid", "EncryptedSchematicSunkenSea" })
+		foreach (var name in new[] { "ChargingStationItem", "PowerCellFactoryItem", "MysteriousCircuitry", "DubiousPlating" })
 		{
 			int item = FindModItem(name);
 			if (item >= 0)
 				ChestItems[item] = null;
+		}
+		foreach (var (name, ground) in new (string, Landmark)[]
+		{
+			("EncryptedSchematicJungle", Landmark.Jungle), ("EncryptedSchematicHell", Landmark.Underworld),
+			("EncryptedSchematicIce", Landmark.Snow), ("EncryptedSchematicSunkenSea", Landmark.SulphurousSea),
+			("EncryptedSchematicPlanetoid", Landmark.DraedonLab)
+		})
+		{
+			int item = FindModItem(name);
+			if (item >= 0)
+				ChestItems[item] = ground;
 		}
 		ChestItems[ItemID.LihzahrdPowerCell] = Landmark.Temple;
 	}

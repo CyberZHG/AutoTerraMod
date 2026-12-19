@@ -106,21 +106,24 @@ public sealed class ModBosses : ModSystem
 					if (pred != null)
 						BotDiagnostics.LogWorld($"COND \"{c.Description?.Value}\" -> {pred.Method.DeclaringType?.FullName}.{pred.Method.Name}");
 				}
-			int schematicInChests = 0, powerCellsInChests = 0;
+			int powerCellsInChests = 0;
 			int planetoid = FindCalamityItem("EncryptedSchematicPlanetoid");
 			int jungle = FindCalamityItem("EncryptedSchematicJungle");
 			int cell = FindCalamityItem("DraedonPowerCell");
+			string jungleAt = "none", planetoidAt = "none";
 			foreach (var chest in Main.chest)
 				if (chest != null)
 					foreach (var item in chest.item)
 						if (item != null && item.stack > 0)
 						{
-							if (item.type == planetoid || item.type == jungle)
-								schematicInChests++;
+							if (item.type == jungle)
+								jungleAt = $"{chest.x},{chest.y}";
+							if (item.type == planetoid)
+								planetoidAt = $"{chest.x},{chest.y}";
 							if (item.type == cell)
 								powerCellsInChests += item.stack;
 						}
-			BotDiagnostics.LogWorld($"WORLD schematics(planetoid#{planetoid}/jungle#{jungle}) in chests={schematicInChests}; powercells#{cell} in chests={powerCellsInChests}");
+			BotDiagnostics.LogWorld($"WORLD schematics jungle#{jungle}@[{jungleAt}] planetoid#{planetoid}@[{planetoidAt}]; powercells#{cell} in chests={powerCellsInChests}");
 			if (world != null)
 				foreach (var field in world.GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static))
 					if (field.FieldType == typeof(bool) || field.FieldType == typeof(int))
