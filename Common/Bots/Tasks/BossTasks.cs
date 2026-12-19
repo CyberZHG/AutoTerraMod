@@ -890,6 +890,8 @@ public sealed class ScoutTask : BotTask
 		Detail = Terraria.Localization.Language.GetTextValue($"Mods.AutoTerraMod.Landmarks.{scout.Landmark}");
 		if (shaftColumn >= 0 && HealthFraction >= ShaftPunchHealthFraction)
 			return ShaftPunchPriority;
+		if (scout.Seek != null)
+			return SeekCommitPriority;
 		return 50f + Traits.Exploring * 30f;
 	}
 
@@ -927,6 +929,7 @@ public sealed class ScoutTask : BotTask
 	const int TempleShaftPatienceTicks = 3600;
 	const float ShaftPunchPriority = 100f;
 	const float ShaftPunchHealthFraction = 0.6f;
+	const float SeekCommitPriority = 89f;
 
 	public override void Start()
 	{
