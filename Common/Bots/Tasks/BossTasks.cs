@@ -1248,6 +1248,8 @@ public sealed class ScoutTask : BotTask
 			IsFinished = true;
 			return;
 		}
+		if (step.Seek != null && Inventory.IsNearlyFull(Avatar))
+			Junk.DropCheapestExpendable(Bot);
 		if (step.Landmark == Landmark.Temple)
 		{
 			if (templeStrategy == CaveDiveStrategy)

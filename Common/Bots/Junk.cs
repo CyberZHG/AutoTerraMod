@@ -161,6 +161,18 @@ public static class Junk
 		}
 	}
 
+	public static bool DropCheapestExpendable(Bot bot)
+	{
+		var planned = bot.Brain.PlannedItemTypes;
+		var cheapest = Kit.ItemsToStore(bot)
+			.Where(item => !planned.Contains(item.type) && !IsBossSummon(item))
+			.MinBy(item => (long)item.value * item.stack);
+		if (cheapest == null)
+			return false;
+		Discard(bot, cheapest, cheapest.stack, "freeing room on expedition");
+		return true;
+	}
+
 	public static bool MakeRoomFor(Bot bot, Item incoming)
 	{
 		var planned = bot.Brain.PlannedItemTypes;
