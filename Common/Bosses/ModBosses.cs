@@ -255,6 +255,13 @@ public sealed class ModBosses : ModSystem
 		}
 		foreach (var faction in Systems.BotWorldSystem.Factions)
 		{
+			var cb = DraedonMachines.CodebreakerNear(faction.BaseTile, 220);
+			int factories = DraedonMachines.FactoriesNear(faction.BaseTile, 220).Count();
+			string cbState = cb is { } c ? $"computer={c.ContainsDecryptionComputer} held={c.HeldSchematicID} cells={c.InputtedCellCount}" : "NONE";
+			BotDiagnostics.LogWorld($"DRAEDONSTATE {faction.Name}: codebreaker=[{cbState}] factories={factories} charging={Building.BaseStorage.Count(faction, FindCalamityItem("ChargingStationItem"))} circuitry={Building.BaseStorage.Count(faction, FindCalamityItem("MysteriousCircuitry"))} plating={Building.BaseStorage.Count(faction, FindCalamityItem("DubiousPlating"))}");
+		}
+		foreach (var faction in Systems.BotWorldSystem.Factions)
+		{
 			var next = Bosses.BossCredit.NextChallengeFor(faction);
 			bool wants = next?.BossType == NPCID.MoonLordCore || faction.WantsRefight(NPCID.MoonLordCore);
 			var summoner = Systems.BotWorldSystem.Bots.FirstOrDefault(b => b.FactionId == faction.Id && b.IsAlive && BossGoal.IsSummoner(b));
