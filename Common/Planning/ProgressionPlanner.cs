@@ -557,7 +557,12 @@ public static class ProgressionPlanner
 			var chestKnowledge = Systems.BotWorldSystem.KnowledgeOf(context.Bot.Faction);
 			bool known = chestKnowledge.UnlootedChests.Any(index => chestKnowledge.MayLoot(index) && Main.chest[index].item.Any(i => i != null && i.type == itemType && i.stack > 0));
 			var ground = (source as ChestSource)?.Ground ?? World.Landmark.DraedonLab;
-			return known ? new GatherStep(itemType, amount - have, source) : new ScoutStep(ground, false, Seek: ChestHolding(context.Bot, itemType, ground));
+			if (known)
+				return new GatherStep(itemType, amount - have, source);
+			var seek = ChestHolding(context.Bot, itemType, ground);
+			if (seek == null && TryRecipes(context, itemType, amount, have, depth) is { } crafted)
+				return crafted;
+			return new ScoutStep(ground, false, Seek: seek);
 		}
 		if (source is TileSource { IsTree: false } blastable && NeedsBombsFor(context.Bot, blastable)
 			&& Resolve(context, Terraria.ID.ItemID.Bomb, HellstoneBombs, depth + 1) is { } bombs and not BlockedStep and not IdleStep)
@@ -575,6 +580,14 @@ public static class ProgressionPlanner
 			return PlanStep.Blocked;
 		if (source != null)
 			return UnknownGround(context.Bot, source) is World.Landmark ground ? new ScoutStep(ground, false) : new GatherStep(itemType, amount - have, source);
+		if (TryRecipes(context, itemType, amount, have, depth) is { } made)
+			return made;
+		WishBossDrop(context.Bot, itemType);
+		return PlanPurchase(context.Bot, itemType, amount - have);
+	}
+
+	static PlanStep TryRecipes(Context context, int itemType, int amount, int have, int depth)
+	{
 		foreach (var recipe in RecipeIndex.For(itemType).OrderBy(UsesWood).ThenBy(recipe => recipe.requiredTile.Contains(Terraria.ID.TileID.DemonAltar) ? 1 : 0))
 		{
 			int crafts = (amount - have + recipe.createItem.stack - 1) / Math.Max(1, recipe.createItem.stack);
@@ -582,8 +595,7 @@ public static class ProgressionPlanner
 			if (step is not BlockedStep)
 				return step;
 		}
-		WishBossDrop(context.Bot, itemType);
-		return PlanPurchase(context.Bot, itemType, amount - have);
+		return null;
 	}
 
 	static Point? ChestHolding(Bot bot, int itemType, World.Landmark ground)
