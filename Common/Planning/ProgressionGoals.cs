@@ -2247,12 +2247,12 @@ public static class ProgressionGoals
 		AddOptionalSet(goals, new[] { CombatStyle.Magic },
 			new int[] { ItemID.SpectreHood, ItemID.SpectreMask }, new int[] { ItemID.SpectreRobe }, new int[] { ItemID.SpectrePants });
 		goals.Add(new StationGoal(TileID.LunarCraftingStation, ItemID.LunarCraftingStation));
-		goals.Add(new GearGoal(GearKind.Body, ItemID.SolarFlareBreastplate));
-		goals.Add(new GearGoal(GearKind.Head, ItemID.SolarFlareHelmet));
-		goals.Add(new GearGoal(GearKind.Legs, ItemID.SolarFlareLeggings));
-		goals.Add(new GearGoal(GearKind.Pickaxe, ItemID.SolarFlarePickaxe, ItemID.VortexPickaxe, ItemID.NebulaPickaxe, ItemID.StardustPickaxe,
-			ItemID.SolarFlareDrill, ItemID.VortexDrill, ItemID.NebulaDrill, ItemID.StardustDrill));
-		goals.Add(new OwnGoal(ItemID.WingsSolar, ItemID.WingsVortex, ItemID.WingsNebula, ItemID.WingsStardust));
+		goals.Add(new GatedGoal(new GearGoal(GearKind.Body, ItemID.SolarFlareBreastplate), () => Terraria.NPC.downedMoonlord));
+		goals.Add(new GatedGoal(new GearGoal(GearKind.Head, ItemID.SolarFlareHelmet), () => Terraria.NPC.downedMoonlord));
+		goals.Add(new GatedGoal(new GearGoal(GearKind.Legs, ItemID.SolarFlareLeggings), () => Terraria.NPC.downedMoonlord));
+		goals.Add(new GatedGoal(new GearGoal(GearKind.Pickaxe, ItemID.SolarFlarePickaxe, ItemID.VortexPickaxe, ItemID.NebulaPickaxe, ItemID.StardustPickaxe,
+			ItemID.SolarFlareDrill, ItemID.VortexDrill, ItemID.NebulaDrill, ItemID.StardustDrill), () => Terraria.NPC.downedMoonlord));
+		goals.Add(new GatedGoal(new OwnGoal(ItemID.WingsSolar, ItemID.WingsVortex, ItemID.WingsNebula, ItemID.WingsStardust), () => Terraria.NPC.downedMoonlord));
 		goals.Add(new OwnGoal(ItemID.TerrasparkBoots));
 		goals.Add(new OwnGoal(ItemID.AnkhShield));
 		goals.Add(new OwnGoal(ItemID.CellPhone));
