@@ -930,6 +930,9 @@ public sealed class ScoutTask : BotTask
 	const float ShaftPunchPriority = 100f;
 	const float ShaftPunchHealthFraction = 0.6f;
 	const float SeekCommitPriority = 89f;
+	const int SeekShaftMinDepth = 80;
+	const int SeekShaftColumnBand = 3;
+	const int SeekArrivalRows = 4;
 
 	public override void Start()
 	{
@@ -980,7 +983,11 @@ public sealed class ScoutTask : BotTask
 		var here = Bot.CenterTile;
 		var knowledge = BotWorldSystem.KnowledgeOf(Bot.Faction);
 		if (step.Seek is Point seek)
+		{
+			if (seek.Y > TileQuery.SurfaceY(seek.X) + SeekShaftMinDepth)
+				return new Vector2(seek.X * 16f + 8f, (TileQuery.SurfaceY(seek.X) - 2) * 16f);
 			return OpenTileNear(seek).ToWorldCoordinates(8f, 0f);
+		}
 		if (step.Landmark == Landmark.Underworld)
 			return new Vector2(UnderworldShaftColumn(here) * 16f, (Main.UnderworldLayer + UnderworldDepth) * 16f);
 		if (step.Landmark == Landmark.Temple && knowledge.LandmarkOf(Landmark.Temple) is Point temple)
@@ -1251,8 +1258,20 @@ public sealed class ScoutTask : BotTask
 			IsFinished = true;
 			return;
 		}
-		if (step.Seek != null && Inventory.IsNearlyFull(Avatar))
-			Junk.DropCheapestExpendable(Bot);
+		if (step.Seek is Point chest)
+		{
+			if (Inventory.IsNearlyFull(Avatar))
+				Junk.DropCheapestExpendable(Bot);
+			var at = Bot.CenterTile;
+			if (chest.Y > TileQuery.SurfaceY(chest.X) + SeekShaftMinDepth && Math.Abs(at.X - chest.X) <= SeekShaftColumnBand)
+			{
+				Bot.MiningShaft = true;
+				var dig = at.Y < chest.Y - SeekArrivalRows ? new Vector2(chest.X * 16f + 8f, chest.Y * 16f) : chest.ToWorldCoordinates(8f, 8f);
+				Bot.Motor.TunnelTo(dig, 24f);
+				return;
+			}
+			Bot.MiningShaft = false;
+		}
 		if (step.Landmark == Landmark.Temple)
 		{
 			if (templeStrategy == CaveDiveStrategy)
