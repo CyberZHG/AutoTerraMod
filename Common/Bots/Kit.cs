@@ -13,6 +13,13 @@ public static class Kit
 	const int RopeReserve = 60;
 	const int PlatformReserve = 20;
 
+	static readonly Dictionary<int, int> ConsumableReserve = new()
+	{
+		[ItemID.IronskinPotion] = 5,
+		[ItemID.RegenerationPotion] = 5,
+		[ItemID.InfernoPotion] = 5,
+	};
+
 	const int FurnitureCap = 5;
 	const int PotionCap = 100;
 	const int BuildingCap = 999;
@@ -74,6 +81,7 @@ public static class Kit
 		bool bridgeKit = BridgeKitGoal.Gathering(bot);
 		int ammoType = Inventory.Items(avatar).Where(BotHands.IsRangedWeapon).Select(weapon => weapon.useAmmo).FirstOrDefault();
 		var keptByReserve = new Dictionary<int, int>();
+		var keptConsumables = new Dictionary<int, int>();
 		int ammoKept = 0;
 		var fixtures = Inventory.Items(avatar).Where(IsFixture).GroupBy(FixtureKind).Select(group => group.MaxBy(item => item.stack)).ToHashSet();
 		bool roomy = Inventory.UsedSlots(avatar) <= Inventory.MainSlots - HobbyFreeSlots;
@@ -100,7 +108,8 @@ public static class Kit
 				|| Tasks.DecorateTask.IsWantedDecor(bot, item)
 				|| roomy && Tasks.NaturalistTask.StudiesCritters(bot) && item.makeNPC > 0
 				|| roomy && (Tasks.CollectorTask.CollectsArmor(bot) && (item.type == ItemID.Mannequin || !item.vanity && (item.headSlot >= 0 || item.bodySlot >= 0 || item.legSlot >= 0)))
-				|| WithinReserve(item, keptByReserve);
+				|| WithinReserve(item, keptByReserve)
+				|| WithinConsumableReserve(item, keptConsumables);
 			if (!keep || IsSurplusTreasure(bot, item))
 				toStore.Add(item);
 		}
@@ -191,6 +200,17 @@ public static class Kit
 		if (kept >= reserve)
 			return false;
 		keptByReserve[category] = kept + item.stack;
+		return true;
+	}
+
+	static bool WithinConsumableReserve(Item item, Dictionary<int, int> kept)
+	{
+		if (!ConsumableReserve.TryGetValue(item.type, out int reserve))
+			return false;
+		kept.TryGetValue(item.type, out int have);
+		if (have >= reserve)
+			return false;
+		kept[item.type] = have + item.stack;
 		return true;
 	}
 
