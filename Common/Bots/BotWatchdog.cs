@@ -109,7 +109,8 @@ public sealed class BotWatchdog
 			return;
 		lastEscalation = now;
 		bool trapped = now - trapAnchorSince >= TrappedStallTicks || now - lastProgress >= ForceEscapeStallTicks;
-		bot.Brain.SuppressCurrentGoal();
+		if (bot.Faction.RallyLeaderId != bot.Id || bot.Faction.Rally == null)
+			bot.Brain.SuppressCurrentGoal();
 		if (trapped)
 		{
 			EscapeRequested = true;
