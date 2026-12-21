@@ -102,6 +102,8 @@ public sealed class SummonTask : BotTask
 				IsFinished = true;
 			return;
 		}
+		if (TryDelegateMazeAltar())
+			return;
 		if (!AtArenaBed())
 			return;
 		if (!ReachedPlace())
@@ -132,6 +134,51 @@ public sealed class SummonTask : BotTask
 		}
 		IsFinished = true;
 	}
+
+	bool TryDelegateMazeAltar()
+	{
+		if (step.Trigger is not AltarTrigger altar || step.Shrine is not Point altarTile
+			|| !PathFinder.InsideMaze(altarTile) || !step.Challenge.CanSummonNow)
+			return false;
+		var altarWorld = altarTile.ToWorldCoordinates();
+		if (Vector2.Distance(Bot.Center, altarWorld) <= TalkRadius)
+			return false;
+		var atAltar = BotWorldSystem.Bots
+			.Where(member => member.FactionId == Bot.FactionId && member.IsAlive
+				&& Vector2.Distance(member.Center, altarWorld) <= TalkRadius)
+			.OrderBy(member => Vector2.DistanceSquared(member.Center, altarWorld))
+			.ToList();
+		var carrier = atAltar.FirstOrDefault(member => Inventory.Count(member.Avatar, altar.Item) > 0);
+		var performer = carrier ?? (FactionHoldsItem(altar.Item) ? atAltar.FirstOrDefault() : null);
+		if (performer == null)
+			return false;
+		var aliveTeam = BotWorldSystem.Bots.Where(member => member.FactionId == Bot.FactionId && member.IsAlive).ToList();
+		int nearAltar = aliveTeam.Count(member => Vector2.Distance(member.Center, altarWorld) <= GatherRadius);
+		if (nearAltar < 2 || nearAltar * 2 < aliveTeam.Count)
+			return false;
+		Bot.Motor.Stop();
+		using (AvatarPresence.Enter())
+			NPC.SpawnOnPlayer(performer.Avatar.whoAmI, step.Challenge.BossType);
+		if (!ModBosses.CalamityLoaded)
+		{
+			var holder = carrier ?? BotWorldSystem.Bots.FirstOrDefault(member => member.FactionId == Bot.FactionId && Inventory.Count(member.Avatar, altar.Item) > 0);
+			var cell = holder == null ? null : Inventory.Items(holder.Avatar).FirstOrDefault(candidate => candidate.type == altar.Item);
+			if (cell != null)
+				Inventory.ConsumeOne(holder.Avatar, cell);
+		}
+		Bot.Faction.Rally = null;
+		Bot.Faction.ArenaPoint = step.Place;
+		Bot.Watchdog.RecordProgress();
+		BossCredit.RecordSummoner(step.Challenge, performer);
+		BotDiagnostics.Log(Bot, $"summoned {step.Challenge.Name} via {performer.Name} waiting at the Temple altar");
+		Main.NewText(Terraria.Localization.Language.GetTextValue("Mods.AutoTerraMod.UI.BossSummoned", performer.Name, Bot.Faction.Name, step.Challenge.Name), Bot.Faction.Color);
+		IsFinished = true;
+		return true;
+	}
+
+	bool FactionHoldsItem(int item) =>
+		Building.BaseStorage.Count(Bot.Faction, item) > 0
+		|| BotWorldSystem.Bots.Any(member => member.FactionId == Bot.FactionId && Inventory.Count(member.Avatar, item) > 0);
 
 	void InviteGuests()
 	{
