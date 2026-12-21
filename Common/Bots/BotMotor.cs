@@ -657,6 +657,9 @@ public sealed class BotMotor
 		}
 		if (!CanDigThrough(tile))
 			return;
+		if (PickRequirement.MinimumPick(tileType, tile.X, tile.Y) > (bot.Hands.BestPickaxe?.pick ?? 0)
+			&& PathFinder.RemovableBlockerOnTop(tile.X, tile.Y, Abilities().CanChop) == null)
+			return;
 		if (PathFinder.RemovableBlockerOnTop(tile.X, tile.Y, Abilities().CanChop) is not Point blocker)
 		{
 			if (bot.Hands.Dig(tile) == ToolResult.Unbreakable && !DangerSpots.DigRefused(tile.X, tile.Y))

@@ -374,7 +374,31 @@ public sealed class HeadlessTestMode : ModSystem
 				}
 			}
 		}
-		ModContent.GetInstance<AutoTerraMod>().Logger.Warn("scenario: no locked temple door found");
+		for (int x = 10; x < Main.maxTilesX - 10; x++)
+		{
+			for (int y = (int)Main.worldSurface; y < Main.UnderworldLayer; y++)
+			{
+				if (!Main.tile[x, y].HasTile || Main.tile[x, y].TileType != TileID.LihzahrdAltar)
+					continue;
+				var altar = new Microsoft.Xna.Framework.Point(x, y);
+				if (World.TempleDoor.Near(altar) is not Microsoft.Xna.Framework.Point door)
+				{
+					ModContent.GetInstance<AutoTerraMod>().Logger.Warn($"scenario: temple altar at {altar} but no door found");
+					return;
+				}
+				var mouth = World.TempleDoor.Mouth(door) ?? door;
+				var feet = World.Grounds.StandingSpotNear(mouth) ?? mouth;
+				foreach (var bot in BotWorldSystem.Bots)
+				{
+					bot.SavedFeetPosition = new Microsoft.Xna.Framework.Vector2(feet.X * 16f + 8f, (feet.Y + 1) * 16f);
+					Give(bot, ItemID.TempleKey, 1);
+				}
+				ModContent.GetInstance<AutoTerraMod>().Logger.Info($"scenario: probing maze from unlocked door {door} mouth {mouth} feet {feet} (altar {altar})");
+				ProbeMazeRoute(feet);
+				return;
+			}
+		}
+		ModContent.GetInstance<AutoTerraMod>().Logger.Warn("scenario: no temple door or altar found");
 	}
 
 	static void PlaceTeamsNear(int tileType)
