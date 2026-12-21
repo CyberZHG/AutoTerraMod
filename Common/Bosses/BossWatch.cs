@@ -16,21 +16,46 @@ public sealed class BossWatch : ModSystem
 	readonly HashSet<BossChallenge> endingFights = new();
 	static int fishronTicks;
 	static int fishronEnragedTicks;
+	bool loggedProgression;
 
 	public override void OnWorldUnload()
 	{
 		sightings.Clear();
 		endingFights.Clear();
 		fishronTicks = fishronEnragedTicks = 0;
+		loggedProgression = false;
 	}
 
 	const int ProgressLogTicks = 1800;
 	const int DespawnTimeLeft = 1;
 
+	static void LogProgressionSnapshot()
+	{
+		var applicable = BossCatalog.Challenges.Where(BossCatalog.AppliesToThisWorld).ToList();
+		var vanilla = applicable.Where(c => c.BossType < Terraria.ID.NPCID.Count).ToList();
+		var modded = applicable.Where(c => c.BossType >= Terraria.ID.NPCID.Count).ToList();
+		string Line(System.Collections.Generic.List<BossChallenge> list) =>
+			string.Join(" ", list.Select(c => (c.IsDefeated() ? "[x]" : "[ ]") + c.Name));
+		BotDiagnostics.LogWorld($"PROGRESS world vanilla {vanilla.Count(c => c.IsDefeated())}/{vanilla.Count}: {Line(vanilla)}");
+		BotDiagnostics.LogWorld($"PROGRESS world modded {modded.Count(c => c.IsDefeated())}/{modded.Count}: {Line(modded)}");
+		foreach (var faction in Systems.BotWorldSystem.Factions)
+		{
+			int vd = vanilla.Count(c => BossCredit.HasDefeated(faction, c));
+			int md = modded.Count(c => BossCredit.HasDefeated(faction, c));
+			var next = BossCredit.NextChallengeFor(faction);
+			BotDiagnostics.LogWorld($"PROGRESS faction {faction.Name}: vanilla {vd}/{vanilla.Count} modded {md}/{modded.Count} next={next?.Name ?? "DONE"}");
+		}
+	}
+
 	public override void PostUpdateNPCs()
 	{
 		if (!BotWorldSystem.IsRunning)
 			return;
+		if (!loggedProgression)
+		{
+			loggedProgression = true;
+			LogProgressionSnapshot();
+		}
 		CountFishronRage();
 		if (Main.GameUpdateCount % ProgressLogTicks == 0)
 			LogFightProgress();
