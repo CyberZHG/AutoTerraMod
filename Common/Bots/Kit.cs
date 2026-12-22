@@ -250,9 +250,12 @@ public static class Kit
 					types.UnionWith(RecipeIndex.AcceptedTypes(craft.Recipe, required));
 				break;
 			case DraedonStep:
-				int powerCell = DraedonArsenal.FindItemPublic("DraedonPowerCell");
-				if (powerCell > 0)
-					types.Add(powerCell);
+				foreach (var labItem in new[] { "DraedonPowerCell", "PowerCellFactoryItem" })
+				{
+					int labType = DraedonArsenal.FindItemPublic(labItem);
+					if (labType > 0)
+						types.Add(labType);
+				}
 				break;
 		}
 		if (bot.Faction.HouseDesign != null && HouseInspector.IsDesignatedBuilder(bot))

@@ -76,14 +76,24 @@ public static class DraedonArsenal
 		if (cb.InputtedCellCount >= cost)
 			return cb.CanDecrypt() ? new DraedonStep(schematic) : PlanStep.Blocked;
 
+		int factoryItem = FindItem("PowerCellFactoryItem");
+		int factoryCount = DraedonMachines.FactoriesNear(baseTile, BaseRadiusTiles).Count();
+		if (factoryCount < FactoryTarget)
+		{
+			if (Inventory.Count(bot.Avatar, factoryItem) > 0)
+				return new PlaceStationStep(factoryItem);
+			if (Building.BaseStorage.Count(bot.Faction, factoryItem) > 0)
+				return new WithdrawStep(factoryItem, 1);
+		}
+
 		int cell = FindItem("DraedonPowerCell");
 		int collectable = DraedonMachines.FactoriesNear(baseTile, BaseRadiusTiles).Sum(f => f.CellStack)
 			+ Inventory.Count(bot.Avatar, cell) + Building.BaseStorage.Count(bot.Faction, cell);
 		if (collectable > 0)
 			return new DraedonStep(schematic);
 
-		if (DraedonMachines.FactoriesNear(baseTile, BaseRadiusTiles).Count() < FactoryTarget)
-			return ObtainOr(bot, FindItem("PowerCellFactoryItem"), null);
+		if (factoryCount < FactoryTarget)
+			return ObtainOr(bot, factoryItem, null);
 
 		ReportWaiting(bot, schematic, cb.InputtedCellCount, cost);
 		return PlanStep.Idle;

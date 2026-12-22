@@ -447,8 +447,14 @@ public sealed class CraftTask : BotTask
 		}
 		Bot.Motor.Stop();
 		string name = item.Name;
-		if (!Bot.Hands.Ready || !Bot.Hands.Place(item, target))
+		if (!Bot.Hands.Ready)
 			return;
+		if (!Bot.Hands.Place(item, target))
+		{
+			failedSpots[target] = Main.GameUpdateCount;
+			BotDiagnostics.Log(Bot, $"cannot place {name} at {target}; trying another spot");
+			return;
+		}
 		Stations.Invalidate(Bot.Faction);
 		BaseStorage.Reset();
 		BotDiagnostics.Log(Bot, $"placed {name} at {target}");
