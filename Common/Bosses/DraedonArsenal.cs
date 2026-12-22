@@ -56,7 +56,7 @@ public static class DraedonArsenal
 			yield return factory;
 	}
 
-	static bool Decrypting(Bot bot) =>
+	public static bool Decrypting(Bot bot) =>
 		ModBosses.CalamityLoaded && DraedonMachines.Available
 		&& DraedonMachines.CodebreakerNear(bot.Faction.BaseTile, BaseRadiusTiles) is { ContainsDecryptionComputer: true } cb
 		&& cb.HeldSchematicID != 0;
