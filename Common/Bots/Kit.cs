@@ -95,7 +95,7 @@ public static class Kit
 				|| item.IsACoin
 				|| (item.potion && item.healLife > 0)
 				|| Junk.IsBossSummon(item) && (summoner || item.questItem)
-				|| summoner && BossPrep.IsSummonMaterial(bot, item.type)
+				|| summoner && BossPrep.IsSummonMaterial(bot, item.type) && roomy
 				|| (StatBoosters.IsBooster(item.type) && StatBoosters.KeepsForSelf(bot, item.type))
 				|| (ammoType > 0 && item.ammo == ammoType && WithinAmmoReserve(item, ref ammoKept))
 				|| plannedTypes.Contains(item.type)
