@@ -83,13 +83,16 @@ public static class DraedonArsenal
 		if (!cb.ContainsDecryptionComputer)
 			return ObtainOr(bot, FindItem("DecryptionComputer"), schematic);
 
+		if (!cb.ContainsSensorArray)
+			return ObtainOr(bot, FindItem("LongRangedSensorArray"), schematic);
+
 		if (cb.HeldSchematicID != schematicID)
 			return ObtainOr(bot, schematic, schematic);
 
 		if (cb.DecryptionCountdown > 0)
 			return PlanStep.Idle;
 
-		int cost = CellCost(schematic);
+		int cost = cb.DecryptionCellCost > 0 ? cb.DecryptionCellCost : CellCost(schematic);
 		if (cb.InputtedCellCount >= cost)
 			return cb.CanDecrypt() ? new DraedonStep(schematic) : PlanStep.Blocked;
 
@@ -132,6 +135,7 @@ public static class DraedonArsenal
 	{
 		yield return FindItem("CodebreakerBase");
 		yield return FindItem("DecryptionComputer");
+		yield return FindItem("LongRangedSensorArray");
 		yield return FindItem("PowerCellFactoryItem");
 		yield return schematic;
 	}

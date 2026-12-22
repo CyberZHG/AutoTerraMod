@@ -37,7 +37,7 @@ public sealed class DraedonLabTask : BotTask
 		int schematicID = DraedonMachines.SchematicID(step.Schematic);
 		int computer = DraedonArsenal.FindItemPublic("DecryptionComputer");
 		int cell = DraedonArsenal.FindItemPublic("DraedonPowerCell");
-		int cost = DraedonArsenal.CellCost(step.Schematic);
+		int cost = cb.DecryptionCellCost > 0 ? cb.DecryptionCellCost : DraedonArsenal.CellCost(step.Schematic);
 
 		if (!cb.ContainsDecryptionComputer)
 		{
@@ -51,6 +51,22 @@ public sealed class DraedonLabTask : BotTask
 			Inventory.Consume(Avatar, new[] { computer }, 1);
 			cb.SetDecryptionComputer(true);
 			Done("installed Decryption Computer");
+			return;
+		}
+
+		if (!cb.ContainsSensorArray)
+		{
+			int sensor = DraedonArsenal.FindItemPublic("LongRangedSensorArray");
+			if (Inventory.Count(Avatar, sensor) <= 0)
+			{
+				IsFinished = true;
+				return;
+			}
+			if (!WalkTo(cb.Center))
+				return;
+			Inventory.Consume(Avatar, new[] { sensor }, 1);
+			cb.SetSensorArray(true);
+			Done("installed Sensor Array");
 			return;
 		}
 
