@@ -61,6 +61,22 @@ public static class DraedonArsenal
 		&& DraedonMachines.CodebreakerNear(bot.Faction.BaseTile, BaseRadiusTiles) is { ContainsDecryptionComputer: true } cb
 		&& cb.HeldSchematicID != 0;
 
+	public static (int itemType, int amount)? NeededShopMaterial(Bot bot)
+	{
+		if (!Decrypting(bot))
+			return null;
+		if (DraedonMachines.CodebreakerNear(bot.Faction.BaseTile, BaseRadiusTiles) is not { ContainsSensorArray: false })
+			return null;
+		int sensor = FindItem("LongRangedSensorArray");
+		if (sensor <= 0)
+			return null;
+		int need = RecipeIndex.For(sensor).SelectMany(r => r.requiredItem).Where(ri => ri.type == ItemID.Wire).Select(ri => ri.stack).DefaultIfEmpty(0).Max();
+		if (need <= 0)
+			return null;
+		int have = Building.BaseStorage.Count(bot.Faction, ItemID.Wire) + Inventory.Count(bot.Avatar, ItemID.Wire);
+		return need > have ? (ItemID.Wire, need - have) : null;
+	}
+
 	public static int CellCost(int schematic)
 	{
 		if (schematic == FindItem("EncryptedSchematicJungle"))

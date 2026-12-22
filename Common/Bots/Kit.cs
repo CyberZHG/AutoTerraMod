@@ -256,6 +256,8 @@ public static class Kit
 				types.Add(labItem);
 			types.UnionWith(BossPrep.Materials(bot));
 		}
+		else if (DraedonArsenal.NeededShopMaterial(bot) is { } labMat)
+			types.Add(labMat.itemType);
 		if (bot.Faction.HouseDesign != null && HouseInspector.IsDesignatedBuilder(bot))
 		{
 			var materials = HouseInspector.MaterialsFor(bot.Faction);

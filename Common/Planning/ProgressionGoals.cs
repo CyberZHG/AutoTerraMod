@@ -1966,6 +1966,17 @@ public sealed class ShoppingGoal : ProgressionGoal
 		long budget = Coins(bot) - CoinReserve;
 		if (budget <= 0)
 			return null;
+		if (!BossGoal.IsSummoner(bot) && Bosses.DraedonArsenal.NeededShopMaterial(bot) is { } lab)
+		{
+			foreach (var (itemType, sellerType, price) in Shops.CurrentOffers(bot))
+			{
+				if (itemType != lab.itemType || !Shops.TradesWith(bot, sellerType))
+					continue;
+				int affordable = (int)System.Math.Min(lab.amount, budget / System.Math.Max(1, price));
+				if (affordable > 0)
+					return new BuyStep(itemType, affordable, sellerType);
+			}
+		}
 		BuyStep best = null;
 		float bestGain = 0f;
 		foreach (var (itemType, sellerType, price) in Shops.CurrentOffers(bot))
