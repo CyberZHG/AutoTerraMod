@@ -23,7 +23,7 @@ public static class Junk
 			return true;
 		if (IsSpareSummon(item, Inventory.Count(bot.Avatar, item.type)))
 			return true;
-		if (bot.Brain.PlannedItemTypes.Contains(item.type) || IsBossSummon(item) || IsPlatform(item) || FitsExistingStack(bot.Avatar, item) || DyeTaste.IsFavorite(bot.Faction, item))
+		if (bot.Brain.PlannedItemTypes.Contains(item.type) || Planning.BossPrep.IsSummonMaterial(bot, item.type) || IsBossSummon(item) || IsPlatform(item) || FitsExistingStack(bot.Avatar, item) || DyeTaste.IsFavorite(bot.Faction, item))
 			return false;
 		int reserve = IsOverflowing(bot) ? OverflowReserveFor(item) : ReserveFor(item);
 		return Inventory.Count(bot.Avatar, item.type) >= reserve;
