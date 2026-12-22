@@ -258,7 +258,9 @@ public sealed class ModBosses : ModSystem
 			var cb = DraedonMachines.CodebreakerNear(faction.BaseTile, 220);
 			int factories = DraedonMachines.FactoriesNear(faction.BaseTile, 220).Count();
 			string cbState = cb is { } c ? $"computer={c.ContainsDecryptionComputer} held={c.HeldSchematicID} cells={c.InputtedCellCount}" : "NONE";
-			BotDiagnostics.LogWorld($"DRAEDONSTATE {faction.Name}: codebreaker=[{cbState}] factories={factories} charging={Building.BaseStorage.Count(faction, FindCalamityItem("ChargingStationItem"))} circuitry={Building.BaseStorage.Count(faction, FindCalamityItem("MysteriousCircuitry"))} plating={Building.BaseStorage.Count(faction, FindCalamityItem("DubiousPlating"))}");
+			var summoner = Systems.BotWorldSystem.Bots.Where(b => b.FactionId == faction.Id && b.IsAlive).MaxBy(b => b.Personality.Combat);
+			long summonerCoins = summoner != null ? Terraria.Utils.CoinsCount(out _, summoner.Avatar.inventory) : -1;
+			BotDiagnostics.LogWorld($"DRAEDONSTATE {faction.Name}: codebreaker=[{cbState}] factories={factories} summonerCoins={summonerCoins} charging={Building.BaseStorage.Count(faction, FindCalamityItem("ChargingStationItem"))} circuitry={Building.BaseStorage.Count(faction, FindCalamityItem("MysteriousCircuitry"))} plating={Building.BaseStorage.Count(faction, FindCalamityItem("DubiousPlating"))}");
 		}
 		foreach (var faction in Systems.BotWorldSystem.Factions)
 		{

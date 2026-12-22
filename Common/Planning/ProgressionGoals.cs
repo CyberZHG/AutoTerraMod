@@ -1932,7 +1932,7 @@ public sealed class ShoppingGoal : ProgressionGoal
 
 	readonly Dictionary<int, uint> tripStartedAt = new();
 
-	public override bool AppliesTo(Bot bot) => Coins(bot) > CoinReserve && !Rallying(bot) && (bot.Brain.Plan is BuyStep || Shops.WithinShoppingTrip(bot, bot.Faction.BaseCenter) || OnTrip(bot));
+	public override bool AppliesTo(Bot bot) => Coins(bot) > CoinReserve && !Rallying(bot) && !(BossGoal.IsSummoner(bot) && Bosses.DraedonArsenal.Decrypting(bot)) && (bot.Brain.Plan is BuyStep || Shops.WithinShoppingTrip(bot, bot.Faction.BaseCenter) || OnTrip(bot));
 
 	static bool Rallying(Bot bot) => bot.Faction.Rally is { } rally && Terraria.Main.GameUpdateCount < rally.until;
 
