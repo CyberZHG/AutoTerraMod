@@ -126,6 +126,12 @@ public sealed class HuntTask : BotTask
 			ClimbAndExtend(ladder);
 			return;
 		}
+		if (Bot.Brain.Plan is GatherStep { Source: NpcSource { Ground: Landmark.Ocean, Critter: false, Sky: false } } && InBiome(Landmark.Ocean))
+		{
+			huntingGround = null;
+			DiveForSharks();
+			return;
+		}
 		if (huntingGround is Vector2 ground)
 		{
 			if (Bot.Brain.Plan is GatherStep { Source: NpcSource { Ground: Landmark.Dungeon } } && Grounds.InsideDungeon(Bot.CenterTile))
@@ -167,6 +173,29 @@ public sealed class HuntTask : BotTask
 			wanderDirection = -wanderDirection;
 		if (Bot.Motor.HasArrived || Bot.Motor.IsStalled)
 			IsFinished = true;
+	}
+
+	const int OceanDiveStep = 18;
+	const int OceanDiveDepth = 16;
+	const int OceanEdgeMargin = 12;
+	Vector2? diveTarget;
+
+	void DiveForSharks()
+	{
+		if (diveTarget == null || Bot.Motor.HasArrived || Bot.Motor.IsStalled || !Avatar.wet)
+			diveTarget = PickDeepWater();
+		Bot.Motor.MoveTo(diveTarget.Value, 20f);
+		if (Avatar.wet)
+			Bot.Watchdog.RecordProgress();
+	}
+
+	Vector2 PickDeepWater()
+	{
+		int edgeDir = Bot.CenterTile.X > Main.maxTilesX / 2 ? 1 : -1;
+		int x = Utils.Clamp(Bot.CenterTile.X + edgeDir * (OceanDiveStep + Main.rand.Next(0, 10)), OceanEdgeMargin, Main.maxTilesX - OceanEdgeMargin);
+		int surface = TileQuery.SurfaceY(x);
+		int y = System.Math.Min(surface + OceanDiveDepth, Main.maxTilesY - 12);
+		return new Vector2(x * 16f + 8f, y * 16f);
 	}
 
 	const int WanderEdgeMargin = 50;
