@@ -38,6 +38,14 @@ public sealed class BuyTask : BotTask
 			return;
 		}
 		Bot.Motor.Stop();
+		var sample = new Item();
+		sample.SetDefaults(step.ItemType);
+		sample.stack = step.Amount;
+		if (!Inventory.HasRoomFor(Avatar, sample) && !Junk.MakeRoomFor(Bot, sample))
+		{
+			IsFinished = true;
+			return;
+		}
 		int bought = 0;
 		while (bought < step.Amount && Avatar.BuyItem(price))
 		{
