@@ -33,7 +33,7 @@ public sealed class BuyTask : BotTask
 		}
 		if (Vector2.Distance(Bot.Center, seller.Center) > ShoppingRadius)
 		{
-			if (!TravelOrTunnel(seller.Center, ShoppingRadius * 0.5f) && !TryRecallHome())
+			if (!TravelOrTunnel(seller.Center, ShoppingRadius * 0.5f))
 				IsFinished = true;
 			return;
 		}
