@@ -641,6 +641,37 @@ public sealed class BossGoal : ProgressionGoal
 	}
 }
 
+public sealed class SupportDecryptGoal : ProgressionGoal
+{
+	public override bool NeedsSurface => true;
+
+	public override string Describe() => "SupportDecrypt";
+
+	public override bool AppliesTo(Bot bot) => !BossGoal.IsSummoner(bot) && Buy(bot) != null;
+
+	public override bool IsUrgent(Bot bot) => AppliesTo(bot);
+
+	public override bool IsMet(Bot bot) => Buy(bot) == null;
+
+	public override PlanStep Plan(Bot bot) => (PlanStep)Buy(bot) ?? PlanStep.Idle;
+
+	static BuyStep Buy(Bot bot)
+	{
+		if (Bosses.DraedonArsenal.NeededShopMaterial(bot) is not { } lab)
+			return null;
+		long coins = Terraria.Utils.CoinsCount(out _, bot.Avatar.inventory);
+		foreach (var (itemType, sellerType, price) in Shops.CurrentOffers(bot))
+		{
+			if (itemType != lab.itemType || !Shops.TradesWith(bot, sellerType))
+				continue;
+			int affordable = (int)System.Math.Min(lab.amount, coins / System.Math.Max(1, price));
+			if (affordable > 0)
+				return new BuyStep(itemType, affordable, sellerType);
+		}
+		return null;
+	}
+}
+
 public sealed class BossSupportGoal : ProgressionGoal
 {
 	public override bool MayUseWood => true;
@@ -1966,17 +1997,6 @@ public sealed class ShoppingGoal : ProgressionGoal
 		long budget = Coins(bot) - CoinReserve;
 		if (budget <= 0)
 			return null;
-		if (!BossGoal.IsSummoner(bot) && Bosses.DraedonArsenal.NeededShopMaterial(bot) is { } lab)
-		{
-			foreach (var (itemType, sellerType, price) in Shops.CurrentOffers(bot))
-			{
-				if (itemType != lab.itemType || !Shops.TradesWith(bot, sellerType))
-					continue;
-				int affordable = (int)System.Math.Min(lab.amount, budget / System.Math.Max(1, price));
-				if (affordable > 0)
-					return new BuyStep(itemType, affordable, sellerType);
-			}
-		}
 		BuyStep best = null;
 		float bestGain = 0f;
 		foreach (var (itemType, sellerType, price) in Shops.CurrentOffers(bot))
@@ -2099,6 +2119,7 @@ public static class ProgressionGoals
 			new ReserveGoal(ItemID.Torch, 5, 15, onlyWhenHolding: ItemID.Gel),
 			new SupportConstructionGoal(),
 			new BossGoal(),
+			new SupportDecryptGoal(),
 			new ClaimOutpostGoal(),
 			new OutpostGoal(),
 			new ArenaKitGoal(),
