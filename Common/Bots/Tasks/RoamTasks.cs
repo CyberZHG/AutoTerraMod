@@ -175,14 +175,13 @@ public sealed class HuntTask : BotTask
 			IsFinished = true;
 	}
 
-	const int OceanDiveStep = 18;
-	const int OceanDiveDepth = 16;
 	const int OceanEdgeMargin = 12;
+	const int OceanDiveMinDepth = 10;
 	Vector2? diveTarget;
 
 	void DiveForSharks()
 	{
-		if (diveTarget == null || Bot.Motor.HasArrived || Bot.Motor.IsStalled || !Avatar.wet)
+		if (diveTarget == null || Bot.Motor.HasArrived || Bot.Motor.IsStalled)
 			diveTarget = PickDeepWater();
 		Bot.Motor.MoveTo(diveTarget.Value, 20f);
 		if (Avatar.wet)
@@ -192,10 +191,15 @@ public sealed class HuntTask : BotTask
 	Vector2 PickDeepWater()
 	{
 		int edgeDir = Bot.CenterTile.X > Main.maxTilesX / 2 ? 1 : -1;
-		int x = Utils.Clamp(Bot.CenterTile.X + edgeDir * (OceanDiveStep + Main.rand.Next(0, 10)), OceanEdgeMargin, Main.maxTilesX - OceanEdgeMargin);
-		int surface = TileQuery.SurfaceY(x);
-		int y = System.Math.Min(surface + OceanDiveDepth, Main.maxTilesY - 12);
-		return new Vector2(x * 16f + 8f, y * 16f);
+		int here = Bot.CenterTile.X;
+		for (int step = 0; step <= 160; step += 3)
+		{
+			int x = Utils.Clamp(here + edgeDir * step, OceanEdgeMargin, Main.maxTilesX - OceanEdgeMargin);
+			if (CalamityBiomes.DeepWaterMidpoint(x, OceanDiveMinDepth) is int midY)
+				return new Vector2(x * 16f + 8f, midY * 16f);
+		}
+		int fallbackX = Utils.Clamp(here + edgeDir * 24, OceanEdgeMargin, Main.maxTilesX - OceanEdgeMargin);
+		return new Vector2(fallbackX * 16f + 8f, Bot.Center.Y);
 	}
 
 	const int WanderEdgeMargin = 50;

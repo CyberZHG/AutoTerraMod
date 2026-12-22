@@ -54,28 +54,59 @@ public static class CalamityBiomes
 		return sulphurSide < 0 ? west : !west;
 	}
 
+	const int DeepWaterTiles = 14;
+	static int vanillaOceanColumn;
+
 	public static int VanillaOceanColumn()
 	{
+		if (vanillaOceanColumn != 0)
+			return vanillaOceanColumn;
 		EnsureSulphurSide();
 		bool vanillaWest = sulphurSide > 0;
 		int fifth = Main.maxTilesX / 5;
+		int fallback = vanillaWest ? 30 : Main.maxTilesX - 30;
 		if (vanillaWest)
 		{
 			for (int x = fifth; x >= 12; x--)
-				if (OceanColumn(x))
-					return x;
-			return 30;
+				if (WaterColumnDepth(x) >= DeepWaterTiles)
+					return vanillaOceanColumn = x;
 		}
-		for (int x = Main.maxTilesX - fifth; x < Main.maxTilesX - 12; x++)
-			if (OceanColumn(x))
-				return x;
-		return Main.maxTilesX - 30;
+		else
+		{
+			for (int x = Main.maxTilesX - fifth; x < Main.maxTilesX - 12; x++)
+				if (WaterColumnDepth(x) >= DeepWaterTiles)
+					return vanillaOceanColumn = x;
+		}
+		return vanillaOceanColumn = fallback;
 	}
 
-	static bool OceanColumn(int x)
+	public static int WaterColumnDepth(int x) => WaterColumn(x, out _, out _);
+
+	public static int? DeepWaterMidpoint(int x, int minDepth)
 	{
-		int surface = TileQuery.SurfaceY(x);
-		return WorldGen.oceanDepths(x, surface) || WorldGen.oceanDepths(x, surface + 3);
+		if (WaterColumn(x, out int top, out int bottom) < minDepth)
+			return null;
+		return (top + bottom) / 2;
+	}
+
+	static int WaterColumn(int x, out int top, out int bottom)
+	{
+		top = bottom = 0;
+		int maxY = Main.maxTilesY - 200;
+		int y = (int)(Main.worldSurface * 0.35);
+		while (y < maxY && Main.tile[x, y].LiquidAmount == 0)
+		{
+			if (WorldGen.SolidTile(x, y))
+				return 0;
+			y++;
+		}
+		if (y >= maxY)
+			return 0;
+		top = y;
+		while (y < maxY && Main.tile[x, y].LiquidAmount > 0 && !WorldGen.SolidTile(x, y))
+			y++;
+		bottom = y;
+		return y - top;
 	}
 
 	static void EnsureSulphurSide()
@@ -145,6 +176,7 @@ public static class CalamityBiomes
 		astralScanTick = 0;
 		sulphurSide = 0;
 		sulphurSideScanned = false;
+		vanillaOceanColumn = 0;
 	}
 
 	public static void Resolve()
