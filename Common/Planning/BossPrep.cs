@@ -17,6 +17,12 @@ public static class BossPrep
 
 	static readonly Dictionary<int, (uint at, HashSet<int> items)> summonMaterials = new();
 
+	public static IReadOnlyCollection<int> Materials(Bot bot)
+	{
+		IsSummonMaterial(bot, -1);
+		return summonMaterials.TryGetValue(bot.FactionId, out var cached) ? cached.items : System.Array.Empty<int>();
+	}
+
 	public static bool IsSummonMaterial(Bot bot, int itemType)
 	{
 		if (!summonMaterials.TryGetValue(bot.FactionId, out var cached) || Main.GameUpdateCount - cached.at >= CacheTicks)

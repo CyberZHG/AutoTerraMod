@@ -251,8 +251,11 @@ public static class Kit
 				break;
 		}
 		if (BossGoal.IsSummoner(bot))
+		{
 			foreach (int labItem in DraedonArsenal.ActiveLabItems(bot))
 				types.Add(labItem);
+			types.UnionWith(BossPrep.Materials(bot));
+		}
 		if (bot.Faction.HouseDesign != null && HouseInspector.IsDesignatedBuilder(bot))
 		{
 			var materials = HouseInspector.MaterialsFor(bot.Faction);
