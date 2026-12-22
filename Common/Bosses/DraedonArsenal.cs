@@ -44,6 +44,23 @@ public static class DraedonArsenal
 
 	public static int FindItemPublic(string internalName) => FindItem(internalName);
 
+	public static System.Collections.Generic.IEnumerable<int> ActiveLabItems(Bot bot)
+	{
+		if (!Decrypting(bot))
+			yield break;
+		int cell = FindItem("DraedonPowerCell");
+		int factory = FindItem("PowerCellFactoryItem");
+		if (cell > 0)
+			yield return cell;
+		if (factory > 0)
+			yield return factory;
+	}
+
+	static bool Decrypting(Bot bot) =>
+		ModBosses.CalamityLoaded && DraedonMachines.Available
+		&& DraedonMachines.CodebreakerNear(bot.Faction.BaseTile, BaseRadiusTiles) is { ContainsDecryptionComputer: true } cb
+		&& cb.HeldSchematicID != 0;
+
 	public static int CellCost(int schematic)
 	{
 		if (schematic == FindItem("EncryptedSchematicJungle"))

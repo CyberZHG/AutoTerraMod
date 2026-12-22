@@ -249,15 +249,10 @@ public static class Kit
 				foreach (var required in craft.Recipe.requiredItem)
 					types.UnionWith(RecipeIndex.AcceptedTypes(craft.Recipe, required));
 				break;
-			case DraedonStep:
-				foreach (var labItem in new[] { "DraedonPowerCell", "PowerCellFactoryItem" })
-				{
-					int labType = DraedonArsenal.FindItemPublic(labItem);
-					if (labType > 0)
-						types.Add(labType);
-				}
-				break;
 		}
+		if (BossGoal.IsSummoner(bot))
+			foreach (int labItem in DraedonArsenal.ActiveLabItems(bot))
+				types.Add(labItem);
 		if (bot.Faction.HouseDesign != null && HouseInspector.IsDesignatedBuilder(bot))
 		{
 			var materials = HouseInspector.MaterialsFor(bot.Faction);
