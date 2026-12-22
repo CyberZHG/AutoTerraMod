@@ -1063,6 +1063,12 @@ public sealed class ScoutTask : BotTask
 			int seaY = CalamityBiomes.NearSea(next) ? Math.Min(surfaceY + SeaFloorProbe, Main.UnderworldLayer - 1) : surfaceY - 2;
 			return new Vector2(next * 16f, seaY * 16f);
 		}
+		if (step.Landmark == Landmark.Ocean && CalamityBiomes.SulphurousPresent && knowledge.LandmarkOf(Landmark.Ocean) == null)
+		{
+			int oceanX = CalamityBiomes.VanillaOceanColumn();
+			knowledge.RememberLandmark(Landmark.Ocean, new Point(oceanX, TileQuery.SurfaceY(oceanX)));
+			return new Vector2(oceanX * 16f, (TileQuery.SurfaceY(oceanX) - 2) * 16f);
+		}
 		bool jungleCaverns = step.SeekTile == TileID.PlanteraBulb || step.Landmark == Landmark.Temple;
 		JungleSpotMode jungleMode = step.Landmark == Landmark.Temple ? TempleSpotMode() : JungleSpotMode.Farthest;
 		if (jungleCaverns && knowledge.SpanOf(Landmark.Jungle) is var (jungleMinX, jungleMaxX) && CavernJungleSpot(knowledge, here, jungleMinX, jungleMaxX, jungleMode) is Point cavern)
