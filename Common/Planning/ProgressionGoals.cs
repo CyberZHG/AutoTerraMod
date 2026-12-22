@@ -577,7 +577,8 @@ public sealed class BossGoal : ProgressionGoal
 				return PlanStep.Idle;
 			if ((waiting || preparation != null) && Bosses.BossCredit.Deferred(bot.Faction, challenge))
 				break;
-			if (bot.Faction.Rally != null && bot.Faction.RallyBossType != challenge.BossType)
+			if (bot.Faction.Rally != null && bot.Faction.RallyBossType != challenge.BossType
+				&& !(Bosses.BossCredit.IsOptional(bot.Faction.RallyBossType) && !Bosses.BossCredit.IsOptional(challenge)))
 				continue;
 			bool shared = challenge.BossType == NPCID.MoonLordCore && BotWorldSystem.Relation != Config.FactionRelation.War || Bosses.BossCredit.NeedsAllies(bot.Faction, challenge);
 			var report = Bosses.BossReadiness.Evaluate(bot.Faction, challenge, bot, shared ? BotWorldSystem.Bots : null);

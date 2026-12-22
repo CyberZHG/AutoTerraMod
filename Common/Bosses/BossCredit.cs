@@ -237,6 +237,8 @@ public sealed class BossCredit : GlobalNPC
 
 	public static bool IsOptional(BossChallenge challenge) => OptionalBosses.Contains(challenge.BossType);
 
+	public static bool IsOptional(int bossType) => OptionalBosses.Contains(bossType);
+
 	public static bool NeedsAllies(Faction faction, BossChallenge challenge) =>
 		BotWorldSystem.Relation != FactionRelation.War && IsOptional(challenge) && !HasDefeated(faction, challenge) && faction.BossDpsCalibration.ContainsKey(challenge.BossType);
 

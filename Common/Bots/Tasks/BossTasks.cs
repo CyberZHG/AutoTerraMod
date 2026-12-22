@@ -71,7 +71,7 @@ public sealed class SummonTask : BotTask
 		headcount = null;
 		relocated = null;
 		var faction = Bot.Faction;
-		if (faction.Rally is { } rally && Main.GameUpdateCount < rally.until && faction.RallyLeaderId == Bot.Id)
+		if (faction.Rally is { } rally && Main.GameUpdateCount < rally.until && faction.RallyLeaderId == Bot.Id && faction.RallyBossType == step.Challenge.BossType)
 			return;
 		faction.Rally = (GatherPoint, Main.GameUpdateCount + AssembleTicks);
 		faction.RallyBossType = step.Challenge.BossType;
