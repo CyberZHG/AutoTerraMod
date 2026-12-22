@@ -33,6 +33,81 @@ public static class CalamityBiomes
 	static bool astralTilesSeen;
 	static uint astralScanTick;
 
+	static int sulphurSide;
+	static bool sulphurSideScanned;
+
+	public static bool SulphurousPresent
+	{
+		get
+		{
+			EnsureSulphurSide();
+			return sulphurSide != 0;
+		}
+	}
+
+	public static bool IsSulphurousSide(int x)
+	{
+		EnsureSulphurSide();
+		if (sulphurSide == 0)
+			return false;
+		bool west = x < Main.maxTilesX / 2;
+		return sulphurSide < 0 ? west : !west;
+	}
+
+	public static int VanillaOceanColumn()
+	{
+		EnsureSulphurSide();
+		bool vanillaWest = sulphurSide > 0;
+		int fifth = Main.maxTilesX / 5;
+		if (vanillaWest)
+		{
+			for (int x = fifth; x >= 12; x--)
+				if (OceanColumn(x))
+					return x;
+			return 30;
+		}
+		for (int x = Main.maxTilesX - fifth; x < Main.maxTilesX - 12; x++)
+			if (OceanColumn(x))
+				return x;
+		return Main.maxTilesX - 30;
+	}
+
+	static bool OceanColumn(int x)
+	{
+		int surface = TileQuery.SurfaceY(x);
+		return WorldGen.oceanDepths(x, surface) || WorldGen.oceanDepths(x, surface + 3);
+	}
+
+	static void EnsureSulphurSide()
+	{
+		if (sulphurSideScanned)
+			return;
+		int sulphurTile = -1;
+		foreach (var (tile, land) in TileLandmarks)
+			if (land == Landmark.SulphurousSea)
+			{
+				sulphurTile = tile;
+				break;
+			}
+		if (sulphurTile < 0)
+			return;
+		sulphurSideScanned = true;
+		int west = 0, east = 0;
+		int fifth = Main.maxTilesX / 5;
+		int top = System.Math.Max(10, (int)Main.worldSurface - 80);
+		int bottom = System.Math.Min(Main.maxTilesY - 10, (int)Main.worldSurface + 160);
+		for (int y = top; y < bottom; y += 3)
+		{
+			for (int x = 10; x < fifth; x += 3)
+				if (Main.tile[x, y].HasTile && Main.tile[x, y].TileType == sulphurTile)
+					west++;
+			for (int x = Main.maxTilesX - fifth; x < Main.maxTilesX - 10; x += 3)
+				if (Main.tile[x, y].HasTile && Main.tile[x, y].TileType == sulphurTile)
+					east++;
+		}
+		sulphurSide = west > east ? -1 : east > west ? 1 : 0;
+	}
+
 	public static bool AstralActive
 	{
 		get
@@ -68,6 +143,8 @@ public static class CalamityBiomes
 		ChestItems.Clear();
 		astralTilesSeen = false;
 		astralScanTick = 0;
+		sulphurSide = 0;
+		sulphurSideScanned = false;
 	}
 
 	public static void Resolve()
@@ -160,7 +237,7 @@ public static class Landmarks
 		if (Main.tileDungeon[tileType])
 			return Landmark.Dungeon;
 		if (WorldGen.oceanDepths(x, y) && tileType is TileID.Sand or TileID.ShellPile)
-			return Landmark.Ocean;
+			return CalamityBiomes.IsSulphurousSide(x) ? null : Landmark.Ocean;
 		return tileType switch
 		{
 			TileID.LihzahrdBrick => Landmark.Temple,

@@ -553,7 +553,7 @@ public sealed class BotVitals
 		Avatar.ZoneDirtLayerHeight = tileY <= Main.rockLayer && tileY > Main.worldSurface;
 		Avatar.ZoneOverworldHeight = tileY <= Main.worldSurface && tileY > Main.worldSurface * SkyFraction;
 		Avatar.ZoneSkyHeight = tileY <= Main.worldSurface * SkyFraction;
-		Avatar.ZoneBeach = WorldGen.oceanDepths(center.X, center.Y);
+		Avatar.ZoneBeach = WorldGen.oceanDepths(center.X, center.Y) && !World.CalamityBiomes.IsSulphurousSide(center.X);
 		Avatar.ZoneLihzhardTemple = Main.tile[center.X, center.Y].WallType == WallID.LihzahrdBrickUnsafe;
 		Avatar.ZoneTowerSolar = NPC.TowerActiveSolar && NearTower(NPCID.LunarTowerSolar);
 		Avatar.ZoneTowerVortex = NPC.TowerActiveVortex && NearTower(NPCID.LunarTowerVortex);

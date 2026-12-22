@@ -381,6 +381,12 @@ public static class Grounds
 
 	public static Vector2? PickSpot(FactionKnowledge knowledge, Landmark ground, Point from)
 	{
+		if (ground == Landmark.Ocean && CalamityBiomes.SulphurousPresent
+			&& (knowledge.LandmarkOf(ground) is not Point known || CalamityBiomes.IsSulphurousSide(known.X)))
+		{
+			int ox = CalamityBiomes.VanillaOceanColumn();
+			return new Vector2(ox * 16f, (TileQuery.SurfaceY(ox) - 2) * 16f);
+		}
 		if (knowledge.LandmarkOf(ground) is not Point anchor || knowledge.SpanOf(ground) is not var (minX, maxX))
 			return null;
 		switch (ground)

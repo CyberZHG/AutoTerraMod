@@ -94,6 +94,8 @@ public sealed class FactionKnowledge
 			int lx = entry.GetInt("x");
 			if (kind == Landmark.SulphurousSea && !World.CalamityBiomes.NearSea(lx))
 				continue;
+			if (kind == Landmark.Ocean && World.CalamityBiomes.IsSulphurousSide(lx))
+				continue;
 			if (kind == Landmark.BrimstoneCrag && entry.GetInt("maxX") - entry.GetInt("minX") > Main.maxTilesX / 4)
 				continue;
 			if (kind == Landmark.BrimstoneCrag && Main.dungeonX > 0 && (lx < Main.maxTilesX / 2) != (Main.dungeonX < Main.maxTilesX / 2))

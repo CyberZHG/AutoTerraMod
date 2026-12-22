@@ -1108,7 +1108,9 @@ public sealed class ScoutTask : BotTask
 			return side;
 		int middle = Main.maxTilesX / 2;
 		if (landmark == Landmark.Ocean)
-			return campX < middle ? -1 : 1;
+			return CalamityBiomes.SulphurousPresent
+				? (CalamityBiomes.VanillaOceanColumn() < middle ? -1 : 1)
+				: (campX < middle ? -1 : 1);
 		var east = UnsurveyedColumn(knowledge, campX, 1);
 		var west = UnsurveyedColumn(knowledge, campX, -1);
 		if (east is int right && west is int left)
