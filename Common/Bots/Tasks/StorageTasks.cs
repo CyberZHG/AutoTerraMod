@@ -187,6 +187,13 @@ public sealed class WithdrawTask : ChestVisitTask
 
 	protected override void UseChest(Chest chest)
 	{
+		if (!Inventory.HasRoomForType(Avatar, step.ItemType))
+		{
+			var sample = new Item();
+			sample.SetDefaults(step.ItemType);
+			sample.stack = step.Amount;
+			Junk.MakeRoomFor(Bot, sample);
+		}
 		int taken = BaseStorage.Withdraw(Avatar, chest, step.ItemType, step.Amount);
 		if (taken > 0)
 			Bot.WithdrawnAt[step.ItemType] = Main.GameUpdateCount;

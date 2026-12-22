@@ -517,7 +517,7 @@ public static class ProgressionPlanner
 			return null;
 		if (!woodAllowed && ResourceSources.IsWood(itemType))
 			return PlanStep.Blocked;
-		int stored = context.Fresh && depth == 0 || !Inventory.HasRoomForType(context.Bot.Avatar, itemType) ? 0 : BaseStorage.Count(context.Bot.Faction, itemType);
+		int stored = context.Fresh && depth == 0 || !Inventory.HasRoomForType(context.Bot.Avatar, itemType) && !BossPrep.IsSummonMaterial(context.Bot, itemType) ? 0 : BaseStorage.Count(context.Bot.Faction, itemType);
 		bool awayFromBase = !Shops.WithinShoppingTrip(context.Bot, context.Bot.Faction.BaseCenter);
 		if (stored > 0 && (!awayFromBase || BossPrep.IsSummonMaterial(context.Bot, itemType)))
 			return new WithdrawStep(itemType, Math.Min(stored, amount - have));
