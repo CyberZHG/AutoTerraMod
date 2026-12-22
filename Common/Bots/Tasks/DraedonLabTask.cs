@@ -82,15 +82,6 @@ public sealed class DraedonLabTask : BotTask
 				Done($"loaded power cells ({cb.InputtedCellCount}/{cost})");
 				return;
 			}
-			var chest = Building.BaseStorage.ChestWith(Bot.Faction, cell, Bot.Center);
-			if (chest != null)
-			{
-				if (!WalkTo(new Vector2(chest.x * 16f + 8f, chest.y * 16f)))
-					return;
-				Building.BaseStorage.Withdraw(Avatar, chest, cell, cost - cb.InputtedCellCount);
-				Done("withdrew power cells");
-				return;
-			}
 			if (!Inventory.HasRoomForType(Avatar, cell))
 			{
 				var filler = new Item();
@@ -100,6 +91,15 @@ public sealed class DraedonLabTask : BotTask
 					IsFinished = true;
 					return;
 				}
+			}
+			var chest = Building.BaseStorage.ChestWith(Bot.Faction, cell, Bot.Center);
+			if (chest != null)
+			{
+				if (!WalkTo(new Vector2(chest.x * 16f + 8f, chest.y * 16f)))
+					return;
+				Building.BaseStorage.Withdraw(Avatar, chest, cell, cost - cb.InputtedCellCount);
+				Bot.Watchdog.RecordProgress();
+				return;
 			}
 			var factory = DraedonMachines.FactoriesNear(Bot.Faction.BaseTile, BaseRadiusTiles)
 				.Where(f => f.CellStack > 0)
@@ -147,7 +147,8 @@ public sealed class DraedonLabTask : BotTask
 			IsFinished = true;
 			return;
 		}
-		Done($"collected {available - remaining} power cells");
+		BotDiagnostics.Log(Bot, $"DRAEDON collected {available - remaining} power cells");
+		Bot.Watchdog.RecordProgress();
 	}
 
 	bool WalkTo(Vector2 target)

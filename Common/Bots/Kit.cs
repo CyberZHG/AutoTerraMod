@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using AutoTerraMod.Common.Bosses;
 using AutoTerraMod.Common.Building;
 using AutoTerraMod.Common.Planning;
 using Terraria;
@@ -247,6 +248,11 @@ public static class Kit
 			case CraftStep craft:
 				foreach (var required in craft.Recipe.requiredItem)
 					types.UnionWith(RecipeIndex.AcceptedTypes(craft.Recipe, required));
+				break;
+			case DraedonStep:
+				int powerCell = DraedonArsenal.FindItemPublic("DraedonPowerCell");
+				if (powerCell > 0)
+					types.Add(powerCell);
 				break;
 		}
 		if (bot.Faction.HouseDesign != null && HouseInspector.IsDesignatedBuilder(bot))
