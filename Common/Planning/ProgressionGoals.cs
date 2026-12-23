@@ -574,7 +574,10 @@ public sealed class BossGoal : ProgressionGoal
 		foreach (var challenge in Bosses.BossCredit.OpenChallengesFor(bot.Faction))
 		{
 			if (Bosses.BossCatalog.IsBossAlive(challenge))
-				return PlanStep.Idle;
+				return bot.Faction.ArenaPoint is Microsoft.Xna.Framework.Vector2 arena
+					&& Microsoft.Xna.Framework.Vector2.Distance(bot.Center, arena) > 16f * 40f
+					? new TravelStep(arena)
+					: PlanStep.Idle;
 			if ((waiting || preparation != null) && Bosses.BossCredit.Deferred(bot.Faction, challenge))
 				break;
 			if (bot.Faction.Rally != null && bot.Faction.RallyBossType != challenge.BossType
