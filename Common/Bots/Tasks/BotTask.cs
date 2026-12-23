@@ -557,7 +557,9 @@ public abstract class BotTask
 		if (atBottom)
 			return shaft.Top;
 		if (here.Y >= shaft.BottomY - CavernApproachBand)
-			return shaft.Bottom;
+			return System.Math.Abs(here.X - shaft.RopeX) > 1
+				? new Point(shaft.RopeX, here.Y).ToWorldCoordinates(8f, 0f)
+				: shaft.Top;
 		if (ClearDescentColumn(shaft, here) is not int column)
 			return shaft.Bottom;
 		if (System.Math.Abs(here.X - column) > DescentColumnArrival)
