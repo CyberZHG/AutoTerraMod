@@ -560,19 +560,18 @@ public abstract class BotTask
 			return System.Math.Abs(here.X - shaft.RopeX) > 1
 				? new Point(shaft.RopeX, here.Y).ToWorldCoordinates(8f, 0f)
 				: shaft.Top;
-		if (ClearDescentColumn(shaft, here) is not int column)
+		if (ClearDescentColumn(shaft) is not int column)
 			return shaft.Bottom;
 		if (System.Math.Abs(here.X - column) > DescentColumnArrival)
 			return new Point(column, System.Math.Max(1, TileQuery.SurfaceY(column) - 2)).ToWorldCoordinates(8f, 0f);
 		return new Point(column, shaft.BottomY + CavernDropRows).ToWorldCoordinates(8f, 0f);
 	}
 
-	static int? ClearDescentColumn(TempleShaftPlan shaft, Point here)
+	static int? ClearDescentColumn(TempleShaftPlan shaft)
 	{
-		int near = here.X <= shaft.RopeX ? -1 : 1;
 		for (int offset = 1; offset <= MaxDescentOffset; offset++)
 		{
-			foreach (int x in new[] { shaft.RopeX + near * offset, shaft.RopeX - near * offset })
+			foreach (int x in new[] { shaft.RopeX + offset, shaft.RopeX - offset })
 			{
 				if (LihzahrdFreeColumn(x, shaft.BottomY))
 					return x;
