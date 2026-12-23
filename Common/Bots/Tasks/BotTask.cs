@@ -540,6 +540,10 @@ public abstract class BotTask
 
 	const int ShaftServesTiles = 120;
 	const int ShaftBottomArrival = 4;
+	const int CavernApproachBand = 6;
+	const int DescentColumnArrival = 2;
+	const int MaxDescentOffset = 220;
+	const int CavernDropRows = 1;
 
 	static Vector2? ViaTempleShaft(Point goal, Point here)
 	{
@@ -550,7 +554,46 @@ public abstract class BotTask
 		if (Navigation.PathFinder.InsideMaze(here))
 			return null;
 		bool atBottom = System.Math.Abs(here.X - shaft.RopeX) <= ShaftBottomArrival && System.Math.Abs(here.Y - shaft.BottomY) <= ShaftBottomArrival;
-		return atBottom ? shaft.Top : shaft.Bottom;
+		if (atBottom)
+			return shaft.Top;
+		if (here.Y >= shaft.BottomY - CavernApproachBand)
+			return shaft.Bottom;
+		if (ClearDescentColumn(shaft) is not int column)
+			return shaft.Bottom;
+		if (System.Math.Abs(here.X - column) > DescentColumnArrival)
+			return new Point(column, System.Math.Max(1, TileQuery.SurfaceY(column) - 2)).ToWorldCoordinates(8f, 0f);
+		return new Point(column, shaft.BottomY + CavernDropRows).ToWorldCoordinates(8f, 0f);
+	}
+
+	static int? ClearDescentColumn(TempleShaftPlan shaft)
+	{
+		for (int offset = 1; offset <= MaxDescentOffset; offset++)
+		{
+			foreach (int x in new[] { shaft.RopeX + offset, shaft.RopeX - offset })
+			{
+				if (LihzahrdFreeColumn(x, shaft.BottomY))
+					return x;
+			}
+		}
+		return null;
+	}
+
+	static bool LihzahrdFreeColumn(int center, int cavernRow)
+	{
+		for (int x = center - 1; x <= center + 1; x++)
+		{
+			if (!WorldGen.InWorld(x, cavernRow, 5))
+				return false;
+			for (int y = System.Math.Max(1, TileQuery.SurfaceY(x) - 2); y <= cavernRow; y++)
+			{
+				var tile = Main.tile[x, y];
+				if (tile.HasTile && tile.TileType == TileID.LihzahrdBrick)
+					return false;
+				if (tile.WallType == WallID.LihzahrdBrickUnsafe)
+					return false;
+			}
+		}
+		return true;
 	}
 
 	uint templeLoggedAt;
