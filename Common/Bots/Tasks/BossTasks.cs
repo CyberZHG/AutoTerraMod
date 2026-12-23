@@ -26,7 +26,7 @@ public sealed class SummonTask : BotTask
 	const float StuckAcceptRadius = 16f * 25f;
 	const float CampRecallReach = 16f * 25f;
 	const float DistantArenaReach = 16f * 100f;
-	const int DistantRallyTicks = 5 * 3600;
+	const int DistantRallyTicks = 12 * 3600;
 	const float OldManSearchRadius = 16f * 150f;
 	const float TalkRadius = 16f * 4f;
 	const float ThrowRadius = 16f * 8f;
@@ -795,7 +795,7 @@ public sealed class RallyTask : BotTask
 
 	const float RecallTripDistance = 16f * 80f;
 	const float CampGatherRadius = 16f * 60f;
-	const uint OrphanGraceTicks = 300;
+	const uint OrphanGraceTicks = 1800;
 
 	const float CampRecallDistance = 16f * 25f;
 	const float CloseEnough = 16f * 20f;
