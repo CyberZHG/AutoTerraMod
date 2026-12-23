@@ -135,17 +135,25 @@ public sealed class SummonTask : BotTask
 		IsFinished = true;
 	}
 
+	const float AltarReachRadius = 16f * 16f;
+	const float MazeGatherRadius = 16f * 70f;
+
+	bool MazeAltarSummon => step.Trigger is AltarTrigger && step.Shrine is { } shrine && PathFinder.InsideMaze(shrine);
+
+	bool Mustered(Bot member) =>
+		MazeAltarSummon
+			? member.IsAlive && member.Npc is NPC body && Vector2.Distance(body.Center, GatherPoint) < MazeGatherRadius
+			: RallyTask.Joined(member, GatherPoint, GatherRadius);
+
 	bool TryDelegateMazeAltar()
 	{
 		if (step.Trigger is not AltarTrigger altar || step.Shrine is not Point altarTile
 			|| !PathFinder.InsideMaze(altarTile) || !step.Challenge.CanSummonNow)
 			return false;
 		var altarWorld = altarTile.ToWorldCoordinates();
-		if (Vector2.Distance(Bot.Center, altarWorld) <= TalkRadius)
-			return false;
 		var atAltar = BotWorldSystem.Bots
 			.Where(member => member.FactionId == Bot.FactionId && member.IsAlive
-				&& Vector2.Distance(member.Center, altarWorld) <= TalkRadius)
+				&& Vector2.Distance(member.Center, altarWorld) <= AltarReachRadius)
 			.OrderBy(member => Vector2.DistanceSquared(member.Center, altarWorld))
 			.ToList();
 		var carrier = atAltar.FirstOrDefault(member => Inventory.Count(member.Avatar, altar.Item) > 0);
@@ -153,7 +161,7 @@ public sealed class SummonTask : BotTask
 		if (performer == null)
 			return false;
 		var aliveTeam = BotWorldSystem.Bots.Where(member => member.FactionId == Bot.FactionId && member.IsAlive).ToList();
-		int nearAltar = aliveTeam.Count(member => Vector2.Distance(member.Center, altarWorld) <= GatherRadius);
+		int nearAltar = aliveTeam.Count(member => Vector2.Distance(member.Center, altarWorld) <= MazeGatherRadius);
 		if (nearAltar < 2 || nearAltar * 2 < aliveTeam.Count)
 			return false;
 		Bot.Motor.Stop();
@@ -565,11 +573,11 @@ public sealed class SummonTask : BotTask
 	{
 		Bot.Motor.Stop();
 		var team = BotWorldSystem.Bots.Where(member => member.FactionId == Bot.FactionId).ToList();
-		var gathered = team.Where(member => member == Bot || RallyTask.Joined(member, GatherPoint, GatherRadius)).ToList();
+		var gathered = team.Where(member => member == Bot || Mustered(member)).ToList();
 		int present = gathered.Count;
 		bool stillWaiting = Bot.Faction.Rally is { } rally && Main.GameUpdateCount < rally.until;
 		var withGuests = gathered.Concat(BotWorldSystem.Bots.Where(guest => guest.FactionId != Bot.FactionId && guest.Faction.RallyLeaderId == Bot.Id
-			&& RallyTask.Joined(guest, GatherPoint, GatherRadius))).ToList();
+			&& Mustered(guest))).ToList();
 		bool alliesNeeded = BossCredit.NeedsAllies(Bot.Faction, step.Challenge);
 		if (present == team.Count && !alliesNeeded || BossReadiness.Evaluate(Bot.Faction, step.Challenge, Bot, withGuests).IsReady)
 			return true;
