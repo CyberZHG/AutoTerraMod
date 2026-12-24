@@ -933,7 +933,8 @@ public sealed class RefightGoal : ProgressionGoal
 			return PlanStep.Idle;
 		foreach (var challenge in Wanted(bot))
 		{
-			if (bot.Faction.Rally != null && bot.Faction.RallyBossType != challenge.BossType)
+			if (bot.Faction.Rally != null && bot.Faction.RallyBossType != challenge.BossType
+				&& !(Bosses.BossCredit.IsOptional(bot.Faction.RallyBossType) && !Bosses.BossCredit.IsOptional(challenge)))
 				continue;
 			if (Bosses.BossCatalog.IsBossAlive(challenge) || !Bosses.BossReadiness.Evaluate(bot.Faction, challenge, bot).IsReady)
 				continue;
