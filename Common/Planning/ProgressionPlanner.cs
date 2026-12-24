@@ -570,6 +570,7 @@ public static class ProgressionPlanner
 		if (source is TileSource { IsTree: false } tiles && (!CanMineAny(context.Bot, tiles) || !World.TilePresence.AnyExists(tiles.TileTypes) || FarmedFromBoss(context.Bot, itemType)
 			|| World.WorldScan.HerbStyles.TryGetValue(itemType, out int herb) && World.TilePresence.HerbCount(herb) < amount - have))
 		{
+			WishPickTool(context.Bot, tiles);
 			WishBossDrop(context.Bot, itemType);
 			return PlanStep.Blocked;
 		}
@@ -673,6 +674,13 @@ public static class ProgressionPlanner
 				return true;
 		}
 		return false;
+	}
+
+	static void WishPickTool(Bot bot, TileSource tiles)
+	{
+		if (tiles.TileTypes.Contains(Terraria.ID.TileID.LihzahrdBrick)
+			&& (bot.Hands.BestPickaxe?.pick ?? 0) < Navigation.PickRequirement.MinimumPick(Terraria.ID.TileID.LihzahrdBrick, 0, Main.maxTilesY))
+			WishBossDrop(bot, Terraria.ID.ItemID.Picksaw);
 	}
 
 	static void WishBossDrop(Bot bot, int itemType)

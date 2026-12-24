@@ -77,6 +77,8 @@ public static class BossDrops
 					map.TryAdd(item, challenge);
 			}
 		}
+		if (BossCatalog.ChallengeOf(NPCID.Golem) is { } golem)
+			map.TryAdd(ItemID.Picksaw, golem);
 		return map;
 	}
 

@@ -183,6 +183,7 @@ public static class ResourceSources
 		Add(ItemID.Hive, TileID.Hive);
 		Add(ItemID.DirtBlock, TileID.Grass);
 		Add(ItemID.MudBlock, TileID.JungleGrass);
+		Add(ItemID.LihzahrdBrick, TileID.LihzahrdBrick);
 		return tilesByItem.ToDictionary(entry => entry.Key, entry => new TileSource(entry.Value, false, Ground: GroundFor(entry.Key)) { Cavern = HiveItems.Contains(entry.Key) });
 	}
 
@@ -191,7 +192,8 @@ public static class ResourceSources
 		[ItemID.Hellstone] = Landmark.Underworld,
 		[ItemID.AshBlock] = Landmark.Underworld,
 		[ItemID.Hive] = Landmark.Jungle,
-		[ItemID.HoneyBlock] = Landmark.Jungle
+		[ItemID.HoneyBlock] = Landmark.Jungle,
+		[ItemID.LihzahrdBrick] = Landmark.Temple
 	};
 
 	static Landmark? GroundFor(int itemType) =>
