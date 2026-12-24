@@ -162,7 +162,8 @@ public sealed class SummonTask : BotTask
 			return false;
 		var aliveTeam = BotWorldSystem.Bots.Where(member => member.FactionId == Bot.FactionId && member.IsAlive).ToList();
 		int nearAltar = aliveTeam.Count(member => Vector2.Distance(member.Center, altarWorld) <= MazeGatherRadius);
-		if (nearAltar < 2 || nearAltar * 2 < aliveTeam.Count)
+		bool refight = BossCredit.HasDefeated(Bot.Faction, step.Challenge);
+		if (nearAltar < 1 || !refight && (nearAltar < 2 || nearAltar * 2 < aliveTeam.Count))
 			return false;
 		Bot.Motor.Stop();
 		using (AvatarPresence.Enter())
