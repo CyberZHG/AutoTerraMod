@@ -567,12 +567,17 @@ public static class ProgressionPlanner
 		if (source is TileSource { IsTree: false } blastable && NeedsBombsFor(context.Bot, blastable)
 			&& Resolve(context, Terraria.ID.ItemID.Bomb, HellstoneBombs, depth + 1) is { } bombs and not BlockedStep and not IdleStep)
 			return bombs;
-		if (source is TileSource { IsTree: false } tiles && (!CanMineAny(context.Bot, tiles) || !World.TilePresence.AnyExists(tiles.TileTypes) || FarmedFromBoss(context.Bot, itemType)
-			|| World.WorldScan.HerbStyles.TryGetValue(itemType, out int herb) && World.TilePresence.HerbCount(herb) < amount - have))
+		if (source is TileSource { IsTree: false } tiles)
 		{
-			WishPickTool(context.Bot, tiles);
-			WishBossDrop(context.Bot, itemType);
-			return PlanStep.Blocked;
+			bool mineable = CanMineAny(context.Bot, tiles)
+				|| BossGoal.IsSummoner(context.Bot) && FactionCanMineAny(context.Bot, tiles);
+			if (!mineable || !World.TilePresence.AnyExists(tiles.TileTypes) || FarmedFromBoss(context.Bot, itemType)
+				|| World.WorldScan.HerbStyles.TryGetValue(itemType, out int herb) && World.TilePresence.HerbCount(herb) < amount - have)
+			{
+				WishPickTool(context.Bot, tiles);
+				WishBossDrop(context.Bot, itemType);
+				return PlanStep.Blocked;
+			}
 		}
 		if (source is TileSource { IsTree: false })
 			WishBossDrop(context.Bot, itemType);
@@ -700,18 +705,24 @@ public static class ProgressionPlanner
 		Main.hardMode && tiles.TileTypes.Contains(Terraria.ID.TileID.Hellstone) && !bot.Hands.Explosives.Carries
 		&& Navigation.PickRequirement.MinimumPick(Terraria.ID.TileID.Hellstone, 0, Main.maxTilesY) > (bot.Hands.BestPickaxe?.pick ?? 0);
 
-	static bool CanMineAny(Bot bot, TileSource tiles)
+	static bool CanMineAny(Bot bot, TileSource tiles) =>
+		CanMineWith(bot.Hands.BestPickaxe?.pick ?? 0, bot.Hands.Explosives.Carries, tiles);
+
+	static bool CanMineWith(int pick, bool explosives, TileSource tiles)
 	{
-		int pick = bot.Hands.BestPickaxe?.pick ?? 0;
 		foreach (int tile in tiles.TileTypes)
 		{
 			if (Navigation.PickRequirement.MinimumPick(tile, 0, Main.maxTilesY) <= pick)
 				return true;
-			if (tile == Terraria.ID.TileID.Hellstone && Main.hardMode && bot.Hands.Explosives.Carries)
+			if (tile == Terraria.ID.TileID.Hellstone && Main.hardMode && explosives)
 				return true;
 		}
 		return false;
 	}
+
+	static bool FactionCanMineAny(Bot bot, TileSource tiles) =>
+		Systems.BotWorldSystem.Bots.Any(member => member.FactionId == bot.FactionId && member.IsAlive
+			&& CanMineWith(member.Hands.BestPickaxe?.pick ?? 0, member.Hands.Explosives.Carries, tiles));
 
 	static PlanStep PlanRecipe(Context context, Recipe recipe, int depth, int crafts)
 	{

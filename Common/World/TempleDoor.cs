@@ -245,17 +245,18 @@ public static class TempleDoor
 				guides.Clear();
 			guides[origin] = field = Flood(origin);
 		}
-		for (int attempt = 0; attempt < HuntSpotTries; attempt++)
+		Point? chosen = null;
+		int seen = 0;
+		for (int index = 0; index < field.Steps.Length; index++)
 		{
-			int index = Main.rand.Next(field.Steps.Length);
 			int steps = field.Steps[index];
 			if (steps < fewest || steps > most)
 				continue;
 			int x = field.Left + index % field.Width, y = field.Top + index / field.Width;
-			if (TileQuery.CanStandOn(x, y + 1))
-				return new Point(x, y);
+			if (TileQuery.CanStandOn(x, y + 1) && Main.rand.Next(++seen) == 0)
+				chosen = new Point(x, y);
 		}
-		return null;
+		return chosen;
 	}
 
 	static readonly (int dx, int dy)[] Neighbors = { (0, 1), (-1, 0), (1, 0), (0, -1) };
