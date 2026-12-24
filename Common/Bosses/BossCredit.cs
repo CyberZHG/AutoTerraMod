@@ -195,7 +195,10 @@ public sealed class BossCredit : GlobalNPC
 	public static IEnumerable<BossChallenge> OpenChallengesFor(Faction faction)
 	{
 		var open = BossCatalog.Challenges.Where(challenge => BossCatalog.AppliesToThisWorld(challenge) && !HasDefeated(faction, challenge) && challenge.IsUnlocked && !BossRituals.SummonUnobtainable(challenge)).ToList();
-		var ordered = open.Where(challenge => !Deferred(faction, challenge)).Concat(open.Where(challenge => Deferred(faction, challenge)).OrderBy(challenge => challenge.NightOnly && NightComing ? 0 : 1)).ToList();
+		var live = open.Where(challenge => !Deferred(faction, challenge)).ToList();
+		var ordered = live.Where(BossRituals.SummonGatherable)
+			.Concat(live.Where(challenge => !BossRituals.SummonGatherable(challenge)))
+			.Concat(open.Where(challenge => Deferred(faction, challenge)).OrderBy(challenge => challenge.NightOnly && NightComing ? 0 : 1)).ToList();
 		if (ordered.Count > 1 && UnorderedEarly.Contains(ordered[0].BossType)
 			&& ordered.FirstOrDefault(challenge => UnorderedEarly.Contains(challenge.BossType) && !Deferred(faction, challenge) && CanStartNow(faction, challenge)) is { } ready && ready != ordered[0])
 		{

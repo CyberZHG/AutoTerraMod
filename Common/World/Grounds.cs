@@ -387,6 +387,14 @@ public static class Grounds
 			int ox = CalamityBiomes.VanillaOceanColumn();
 			return new Vector2(ox * 16f, (TileQuery.SurfaceY(ox) - 2) * 16f);
 		}
+		if (ground == Landmark.Dungeon && Main.dungeonX > 0)
+		{
+			if (!InsideDungeon(from) && Math.Abs(from.X - Main.dungeonX) + Math.Abs(from.Y - Main.dungeonY) > DungeonDoorstep)
+				return (StandingSpotNear(new Point(Main.dungeonX, Main.dungeonY)) ?? new Point(Main.dungeonX, Main.dungeonY)).ToWorldCoordinates(8f, 0f);
+			return DungeonInterior() is { Count: > 0 } floors
+				? FarDungeonFloor(floors, from).ToWorldCoordinates(8f, 0f)
+				: new Vector2(Main.dungeonX * 16f, (Main.dungeonY + Main.rand.Next(0, DungeonRange)) * 16f);
+		}
 		if (knowledge.LandmarkOf(ground) is not Point anchor || knowledge.SpanOf(ground) is not var (minX, maxX))
 			return null;
 		switch (ground)
@@ -397,12 +405,6 @@ public static class Grounds
 				if (from.Y < Main.UnderworldLayer)
 					return new Vector2(CragDescentColumn(from.X) * 16f, Math.Min(Main.UnderworldLayer + CragApproachDepth, Main.maxTilesY - 6) * 16f);
 				return new Vector2(Utils.Clamp(from.X, minX, maxX) * 16f, Math.Min(Math.Max(anchor.Y, Main.UnderworldLayer + CragDepth), Main.maxTilesY - 6) * 16f);
-			case Landmark.Dungeon:
-				if (Main.dungeonX > 0 && !InsideDungeon(from) && Math.Abs(from.X - Main.dungeonX) + Math.Abs(from.Y - Main.dungeonY) > DungeonDoorstep)
-					return (StandingSpotNear(new Point(Main.dungeonX, Main.dungeonY)) ?? new Point(Main.dungeonX, Main.dungeonY)).ToWorldCoordinates(8f, 0f);
-				return DungeonInterior() is { Count: > 0 } floors
-					? FarDungeonFloor(floors, from).ToWorldCoordinates(8f, 0f)
-					: new Vector2((anchor.X + Main.rand.Next(-60, 61)) * 16f, (anchor.Y + Main.rand.Next(0, DungeonRange)) * 16f);
 			case Landmark.Temple:
 				var altar = knowledge.NearestKnown(anchor, LihzahrdAltars, NoExclusions, TempleAltarReach);
 				return TempleDoor.HuntSpot(anchor, altar)?.ToWorldCoordinates(8f, 0f);

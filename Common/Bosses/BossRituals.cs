@@ -23,13 +23,68 @@ public static class BossRituals
 	};
 
 	static readonly Dictionary<int, bool> unobtainableItem = new();
+	static readonly Dictionary<int, bool> ungatherableItem = new();
 
-	public static void ForgetUnobtainable() => unobtainableItem.Clear();
+	public static void ForgetUnobtainable()
+	{
+		unobtainableItem.Clear();
+		ungatherableItem.Clear();
+	}
 
 	public static bool SummonUnobtainable(BossChallenge challenge)
 	{
 		var summons = challenge.Triggers.OfType<SummonItemTrigger>().ToList();
 		return summons.Count > 0 && summons.Count == challenge.Triggers.Count() && summons.All(trigger => ItemUnobtainable(trigger.Item, new HashSet<int>(), 0));
+	}
+
+	public static bool SummonGatherable(BossChallenge challenge)
+	{
+		foreach (var trigger in challenge.Triggers)
+		{
+			int item = trigger switch
+			{
+				SummonItemTrigger summon => summon.Item,
+				BaitTrigger bait => bait.Bait,
+				_ => 0
+			};
+			if (item > 0 && !MaterialGatherable(item, new HashSet<int>(), 0))
+				return false;
+		}
+		return true;
+	}
+
+	static bool MaterialGatherable(int item, HashSet<int> visited, int depth)
+	{
+		if (item <= 0 || depth > 8 || !visited.Add(item))
+			return true;
+		if (ungatherableItem.TryGetValue(item, out bool known) && known)
+			return false;
+		bool gatherable = GatherableNow(item, visited, depth);
+		if (!gatherable)
+			ungatherableItem[item] = true;
+		return gatherable;
+	}
+
+	static bool GatherableNow(int item, HashSet<int> visited, int depth)
+	{
+		switch (ResourceSources.For(item))
+		{
+			case TileSource tiles when World.TilePresence.AnyExists(tiles.TileTypes):
+				return true;
+			case NpcSource { Ground: not null }:
+				return true;
+			case ChestSource:
+				return true;
+		}
+		if (Shops.IsSold(item))
+			return true;
+		var recipes = RecipeIndex.For(item);
+		if (recipes.Count == 0)
+			return false;
+		foreach (var recipe in recipes)
+			if (recipe.requiredItem.All(ingredient => RecipeIndex.AcceptedTypes(recipe, ingredient).Any(type => MaterialGatherable(type, new HashSet<int>(visited), depth + 1))))
+				return true;
+		return false;
 	}
 
 	static bool ItemUnobtainable(int item, HashSet<int> visited, int depth)
