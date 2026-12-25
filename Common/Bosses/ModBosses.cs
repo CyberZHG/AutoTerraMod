@@ -69,47 +69,42 @@ public sealed class ModBosses : ModSystem
 
 	static bool astralRepairDone;
 	static bool astralResolved;
-	static System.Reflection.FieldInfo astralCounter;
 	static System.Reflection.MethodInfo placeAstralMeteor;
 
 	static void RepairAstralMeteorIfMissing()
 	{
 		if (astralRepairDone || !CalamityLoaded || !Main.hardMode || Main.netMode == 1 || Main.GameUpdateCount < 600)
 			return;
-		bool anyActive = false;
-		foreach (var _ in Main.ActivePlayers)
-		{
-			anyActive = true;
-			break;
-		}
-		if (!anyActive)
-			return;
 		if (!astralResolved)
 		{
 			astralResolved = true;
 			if (ModLoader.TryGetMod("CalamityMod", out var mod))
-			{
-				var asm = mod.GetType().Assembly;
-				astralCounter = asm.GetType("CalamityMod.Systems.BiomeTileCounterSystem")?.GetField("AstralTiles", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
-				placeAstralMeteor = asm.GetType("CalamityMod.World.AstralBiome")?.GetMethod("PlaceAstralMeteor", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
-			}
-		}
-		if (astralCounter == null || placeAstralMeteor == null)
-		{
-			astralRepairDone = true;
-			return;
+				placeAstralMeteor = mod.GetType().Assembly.GetType("CalamityMod.World.AstralBiome")
+					?.GetMethod("PlaceAstralMeteor", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
 		}
 		astralRepairDone = true;
-		if (astralCounter.GetValue(null) is int tiles && tiles > 0)
+		if (placeAstralMeteor == null)
+		{
+			BotDiagnostics.LogWorld("ASTRALREPAIR: could not resolve CalamityMod.World.AstralBiome.PlaceAstralMeteor");
 			return;
+		}
+		if (World.CalamityBiomes.AstralTilesExist())
+			return;
+		var avatar = Main.player[Systems.BotWorldSystem.FirstAvatarSlot];
+		bool wasActive = avatar.active;
+		avatar.active = true;
 		try
 		{
 			placeAstralMeteor.Invoke(null, null);
-			BotDiagnostics.LogWorld("ASTRALREPAIR invoked PlaceAstralMeteor: astral was absent post-hardmode (headless WoF pass had no active player to place it)");
+			BotDiagnostics.LogWorld($"ASTRALREPAIR invoked PlaceAstralMeteor (bot avatars are active=false, so Calamity skipped it at WoF); astralTilesNow={World.CalamityBiomes.AstralTilesExist()}");
 		}
 		catch (Exception e)
 		{
 			BotDiagnostics.LogWorld($"ASTRALREPAIR failed: {e.InnerException?.Message ?? e.Message}");
+		}
+		finally
+		{
+			avatar.active = wasActive;
 		}
 	}
 

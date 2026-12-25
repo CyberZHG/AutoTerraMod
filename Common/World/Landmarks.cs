@@ -155,7 +155,7 @@ public static class CalamityBiomes
 		}
 	}
 
-	static bool AstralTilesExist()
+	public static bool AstralTilesExist()
 	{
 		for (int x = 10; x < Main.maxTilesX - 10; x += 4)
 			for (int y = 10; y < Main.maxTilesY - 10; y += 4)
