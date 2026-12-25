@@ -450,7 +450,7 @@ public abstract class BotTask
 			return true;
 		if (!beneath && Vector2.Distance(Bot.Center, target) >= MaxTunnelDistance)
 		{
-			if (PylonTravel.Serves(BotWorldSystem.RespawnFeet(Bot), target, PylonServesTiles * 16f) && TryRecallHome())
+			if (PylonTravel.Serves(Bot.Center, target, PylonServesTiles * 16f) && PylonTravel.Serves(BotWorldSystem.RespawnFeet(Bot), target, PylonServesTiles * 16f) && TryRecallHome())
 			{
 				bool deep = Bot.CenterTile.Y > TileQuery.SurfaceY(Bot.CenterTile.X) + SurfaceFirstDepth;
 				BotDiagnostics.Log(Bot, $"far from {target.ToTileCoordinates()} (deep={deep}), recalled home to travel by pylon");
