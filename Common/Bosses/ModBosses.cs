@@ -128,6 +128,11 @@ public sealed class ModBosses : ModSystem
 				foreach (var field in world.GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static))
 					if (field.FieldType == typeof(bool) || field.FieldType == typeof(int))
 						BotDiagnostics.LogWorld($"ALLFLAG CalamityWorld.{field.Name}({field.FieldType.Name}) = {field.GetValue(null)}");
+			var downedSystem = calamity.GetType("CalamityMod.World.DownedBossSystem") ?? calamity.GetType("CalamityMod.DownedBossSystem");
+			if (downedSystem != null)
+				foreach (var field in downedSystem.GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static))
+					if (field.FieldType == typeof(bool))
+						BotDiagnostics.LogWorld($"DOWNEDFLAG {field.Name} = {field.GetValue(null)}");
 			var teType = ModContent.GetContent<ModTileEntity>().FirstOrDefault(t => t.GetType().Name == "TECodebreaker")?.GetType();
 			if (teType != null)
 				foreach (var field in teType.GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance))
