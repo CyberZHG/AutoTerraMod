@@ -369,6 +369,10 @@ public sealed class ModBosses : ModSystem
 		}
 		BotDiagnostics.LogWorld($"added {ModBossCount} modded bosses from BossChecklist (Calamity={CalamityLoaded}): "
 			+ string.Join(", ", bosses.Select(boss => $"{Lang.GetNPCNameValue(boss.boss)}@{boss.progression:0.00}")));
+		foreach (var boss in bosses)
+			BotDiagnostics.LogWorld($"CALFALLBACK name={InternalName(boss.boss)} prog={boss.progression:0.####}"
+				+ $" summon={(ContentSamples.ItemsByType.TryGetValue(boss.summon, out var summonSample) ? summonSample.ModItem?.Name : boss.summon.ToString())}"
+				+ $" parts={string.Join(",", boss.parts.Select(InternalName))}");
 	}
 
 	static void AuditSummonMaterials()
