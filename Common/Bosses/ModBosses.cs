@@ -128,10 +128,16 @@ public sealed class ModBosses : ModSystem
 				foreach (var field in world.GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static))
 					if (field.FieldType == typeof(bool) || field.FieldType == typeof(int))
 						BotDiagnostics.LogWorld($"ALLFLAG CalamityWorld.{field.Name}({field.FieldType.Name}) = {field.GetValue(null)}");
-			foreach (var downedSystem in calamity.GetTypes().Where(t => t.Name.Contains("Downed", StringComparison.OrdinalIgnoreCase) && t.Name.Contains("System", StringComparison.OrdinalIgnoreCase)))
-				foreach (var field in downedSystem.GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static))
-					if (field.FieldType == typeof(bool))
-						BotDiagnostics.LogWorld($"DOWNEDFLAG {downedSystem.FullName}.{field.Name} = {field.GetValue(null)}");
+			foreach (var calType in calamity.GetTypes())
+				foreach (var field in calType.GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static))
+				{
+					if (field.FieldType != typeof(bool) && field.FieldType != typeof(int))
+						continue;
+					bool downed = calType.Name.Contains("Downed", StringComparison.OrdinalIgnoreCase);
+					bool astral = field.Name.Contains("stral", StringComparison.OrdinalIgnoreCase) || field.Name.Contains("eteor", StringComparison.OrdinalIgnoreCase);
+					if (downed || astral)
+						BotDiagnostics.LogWorld($"CALFLAG {calType.Name}.{field.Name}({field.FieldType.Name}) = {field.GetValue(null)}");
+				}
 			int ashes = FindCalamityItem("AshesofCalamity");
 			if (ashes > 0)
 			{
