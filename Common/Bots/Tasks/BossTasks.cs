@@ -82,6 +82,7 @@ public sealed class SummonTask : BotTask
 
 	bool YieldsToNightBoss() =>
 		!step.Challenge.NightOnly && step.Trigger is not PillarsTrigger && BossCredit.IsOptional(step.Challenge)
+		&& relocated == null && Vector2.Distance(Bot.Center, Bot.Faction.BaseCenter) < DistantArenaReach
 		&& BossCredit.NextChallengeFor(Bot.Faction) is { NightOnly: true } next && next != step.Challenge;
 
 	public override void Tick()
@@ -423,7 +424,7 @@ public sealed class SummonTask : BotTask
 				|| step.Trigger is BaitTrigger && Avatar.ZoneBeach
 				|| step.Trigger is LacewingTrigger && Avatar.ZoneHallow))
 		{
-			relocated = GroundBelow();
+			relocated = step.Trigger is BaitTrigger ? Bot.Center : GroundBelow();
 			Bot.Faction.Rally = (relocated.Value, Main.GameUpdateCount + RallyTicks);
 			BotDiagnostics.Log(Bot, $"cannot get closer to {step.Place.ToTileCoordinates()}, summoning {step.Challenge.Name} here at {relocated.Value.ToTileCoordinates()} instead");
 			return true;
