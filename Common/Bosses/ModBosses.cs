@@ -63,6 +63,7 @@ public sealed class ModBosses : ModSystem
 		if (audited || !CalamityLoaded || !BotDiagnostics.Enabled || Main.GameUpdateCount < 600)
 			return;
 		audited = true;
+		BotDiagnostics.LogWorld($"WORLDEVIL drunk={Main.drunkWorld} WorldGen.crimson={Terraria.WorldGen.crimson} evilIsCrimson={World.Landmarks.EvilIsCrimson} corruptBiome={World.TilePresence.AnyExists(new[] { (int)TileID.Ebonstone, (int)TileID.CorruptGrass })} crimsonBiome={World.TilePresence.AnyExists(new[] { (int)TileID.Crimstone, (int)TileID.CrimsonGrass })}");
 		AuditSummonMaterials();
 		DiagnoseDraedonLab();
 	}

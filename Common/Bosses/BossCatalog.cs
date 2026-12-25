@@ -195,10 +195,13 @@ public static class BossCatalog
 		_ => Landmarks.WorldEvil
 	};
 
+	static readonly int[] CorruptionTiles = { TileID.Ebonstone, TileID.CorruptGrass, TileID.Ebonsand };
+	static readonly int[] CrimsonTiles = { TileID.Crimstone, TileID.CrimsonGrass, TileID.Crimsand };
+
 	public static bool AppliesToThisWorld(BossChallenge challenge) => challenge.BossType switch
 	{
-		NPCID.EaterofWorldsHead => Main.drunkWorld || !Landmarks.EvilIsCrimson,
-		NPCID.BrainofCthulhu => Main.drunkWorld || Landmarks.EvilIsCrimson,
+		NPCID.EaterofWorldsHead => TilePresence.AnyExists(CorruptionTiles),
+		NPCID.BrainofCthulhu => TilePresence.AnyExists(CrimsonTiles),
 		_ => true
 	};
 
