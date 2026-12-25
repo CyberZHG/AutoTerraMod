@@ -99,8 +99,22 @@ public sealed record BossChallenge(int BossType, int[] Parts, Func<bool> IsDefea
 		Landmark.Hallow => player.ZoneHallow,
 		Landmark.Ocean => player.ZoneBeach,
 		Landmark.Temple => player.ZoneLihzhardTemple,
+		Landmark.AstralInfection => AstralTilesNear(player.Center.ToTileCoordinates()),
 		_ => true
 	};
+
+	static bool AstralTilesNear(Point center)
+	{
+		const int radius = 30;
+		for (int x = Math.Max(5, center.X - radius); x <= Math.Min(Main.maxTilesX - 5, center.X + radius); x += 3)
+			for (int y = Math.Max(5, center.Y - radius); y <= Math.Min(Main.maxTilesY - 5, center.Y + radius); y += 3)
+			{
+				var tile = Main.tile[x, y];
+				if (tile.HasTile && World.CalamityBiomes.TileLandmarks.TryGetValue(tile.TileType, out var land) && land == Landmark.AstralInfection)
+					return true;
+			}
+		return false;
+	}
 }
 
 public static class BossCatalog
