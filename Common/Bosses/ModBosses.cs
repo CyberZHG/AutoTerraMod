@@ -66,6 +66,33 @@ public sealed class ModBosses : ModSystem
 		BotDiagnostics.LogWorld($"WORLDEVIL drunk={Main.drunkWorld} WorldGen.crimson={Terraria.WorldGen.crimson} evilIsCrimson={World.Landmarks.EvilIsCrimson} corruptBiome={World.TilePresence.AnyExists(new[] { (int)TileID.Ebonstone, (int)TileID.CorruptGrass })} crimsonBiome={World.TilePresence.AnyExists(new[] { (int)TileID.Crimstone, (int)TileID.CrimsonGrass })}");
 		AuditSummonMaterials();
 		DiagnoseDraedonLab();
+		DiagnoseAstralLocation();
+	}
+
+	static void DiagnoseAstralLocation()
+	{
+		int minX = int.MaxValue, maxX = int.MinValue, minY = int.MaxValue, maxY = int.MinValue, count = 0;
+		long sumX = 0, sumY = 0;
+		for (int x = 10; x < Main.maxTilesX - 10; x += 2)
+			for (int y = 10; y < Main.maxTilesY - 10; y += 2)
+			{
+				var tile = Main.tile[x, y];
+				if (!tile.HasTile || !World.CalamityBiomes.TileLandmarks.TryGetValue(tile.TileType, out var land) || land != World.Landmark.AstralInfection)
+					continue;
+				count++;
+				sumX += x;
+				sumY += y;
+				if (x < minX) minX = x;
+				if (x > maxX) maxX = x;
+				if (y < minY) minY = y;
+				if (y > maxY) maxY = y;
+			}
+		if (count == 0)
+		{
+			BotDiagnostics.LogWorld("ASTRALLOC: no astral tiles found");
+			return;
+		}
+		BotDiagnostics.LogWorld($"ASTRALLOC count={count} xRange={minX}..{maxX} yRange={minY}..{maxY} centroid=({sumX / count},{sumY / count}) worldW={Main.maxTilesX} surf={(int)Main.worldSurface} dungeonX={Main.dungeonX}");
 	}
 
 	static bool astralRepairDone;

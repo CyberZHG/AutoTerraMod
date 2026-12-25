@@ -1079,6 +1079,17 @@ public sealed class ScoutTask : BotTask
 			knowledge.RememberLandmark(Landmark.Ocean, new Point(oceanX, TileQuery.SurfaceY(oceanX)));
 			return new Vector2(oceanX * 16f, (TileQuery.SurfaceY(oceanX) - 2) * 16f);
 		}
+		if (step.Landmark == Landmark.AstralInfection && knowledge.LandmarkOf(Landmark.AstralInfection) == null)
+		{
+			int astralDir = Main.dungeonX > Main.maxTilesX / 2 ? 1 : -1;
+			if (astralDir < 0 && here.X <= WorldEdgeMargin + SurfaceLeg)
+				astralDir = 1;
+			else if (astralDir > 0 && here.X >= Main.maxTilesX - WorldEdgeMargin - SurfaceLeg)
+				astralDir = -1;
+			knowledge.ScoutDirection = astralDir;
+			int astralNext = Utils.Clamp(here.X + astralDir * SurfaceLeg, WorldEdgeMargin, Main.maxTilesX - WorldEdgeMargin);
+			return new Vector2(astralNext * 16f, (TileQuery.SurfaceY(astralNext) - 2) * 16f);
+		}
 		bool jungleCaverns = step.SeekTile == TileID.PlanteraBulb || step.Landmark == Landmark.Temple;
 		JungleSpotMode jungleMode = step.Landmark == Landmark.Temple ? TempleSpotMode() : JungleSpotMode.Farthest;
 		if (jungleCaverns && knowledge.SpanOf(Landmark.Jungle) is var (jungleMinX, jungleMaxX) && CavernJungleSpot(knowledge, here, jungleMinX, jungleMaxX, jungleMode) is Point cavern)
