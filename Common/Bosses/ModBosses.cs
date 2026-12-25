@@ -93,6 +93,19 @@ public sealed class ModBosses : ModSystem
 			return;
 		}
 		BotDiagnostics.LogWorld($"ASTRALLOC count={count} xRange={minX}..{maxX} yRange={minY}..{maxY} centroid=({sumX / count},{sumY / count}) worldW={Main.maxTilesX} surf={(int)Main.worldSurface} dungeonX={Main.dungeonX}");
+		var profile = new System.Text.StringBuilder("ASTRALPATH surfaceY/liquid X" + maxX + "..1500:");
+		for (int x = maxX; x <= Math.Min(maxX + 520, Main.maxTilesX - 10); x += 20)
+		{
+			int sy = (int)Terraria.Utils.Clamp(World.TileQuery.SurfaceY(x), 10, Main.maxTilesY - 10);
+			int liq = 0, lavaOrAcid = 0;
+			for (int y = sy; y < Math.Min(sy + 160, Main.maxTilesY - 10); y++)
+			{
+				var t = Main.tile[x, y];
+				if (t.LiquidAmount > 0) { liq++; if (t.LiquidType != Terraria.ID.LiquidID.Water) lavaOrAcid++; }
+			}
+			profile.Append($" {x}:y{sy}{(liq > 0 ? $"L{liq}{(lavaOrAcid > 0 ? "!" : "")}" : "")}");
+		}
+		BotDiagnostics.LogWorld(profile.ToString());
 	}
 
 	static bool astralRepairDone;

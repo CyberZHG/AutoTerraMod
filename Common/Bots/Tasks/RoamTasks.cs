@@ -107,12 +107,15 @@ public sealed class HuntTask : BotTask
 		}
 		else if (huntingGround == null && Bot.Brain.Plan is GatherStep { Source: NpcSource { Ground: Landmark ground } source } && (source.Underground || !InBiome(ground)))
 			huntingGround = source.Underground ? Grounds.PickUndergroundSpot(knowledge, ground) : Grounds.PickSpot(knowledge, ground, Bot.CenterTile);
-		if (BotDiagnostics.Enabled && (Main.GameUpdateCount + (uint)Bot.Id * 37) % 1800 == 0 && Bot.Brain.Plan is GatherStep { Source: NpcSource { Ground: Landmark dg } } && dg == Landmark.AstralInfection)
-			BotDiagnostics.Log(Bot, $"ASTRALHUNT inBiome={InBiome(dg)} landmark={knowledge.LandmarkOf(dg)} span={knowledge.SpanOf(dg)} pick={Grounds.PickSpot(knowledge, dg, Bot.CenterTile)} hunt={huntingGround} botTile={Bot.CenterTile}");
 	}
 
 	public override void Tick()
 	{
+		if (BotDiagnostics.Enabled && Main.GameUpdateCount % 300 == 0 && Bot.Brain.Plan is GatherStep { Source: NpcSource { Ground: Landmark.AstralInfection } })
+		{
+			var kn = Systems.BotWorldSystem.KnowledgeOf(Bot.Faction);
+			BotDiagnostics.Log(Bot, $"ASTRALHUNT inBiome={InBiome(Landmark.AstralInfection)} landmark={kn.LandmarkOf(Landmark.AstralInfection)} pick={Grounds.PickSpot(kn, Landmark.AstralInfection, Bot.CenterTile)} hunt={huntingGround} botTile={Bot.CenterTile} stuck={Bot.Motor.IsStuck} stalled={Bot.Motor.IsStalled}");
+		}
 		if (prey != null && prey.active && Engagement.IsHostileTarget(prey) && !Bot.IsIgnoring(prey))
 		{
 			Engagement.Fight(Bot, prey);
