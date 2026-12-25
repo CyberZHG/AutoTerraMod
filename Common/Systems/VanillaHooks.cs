@@ -132,7 +132,13 @@ public sealed class VanillaHooks : ModSystem
 		}
 		using (Perf.Measure(PerfSection.VanillaHooks))
 		using (AvatarPresence.Enter(hideSpectator: true, spawning: true))
+		{
+			if (World.CalamityBiomes.ZoneAstralResolved)
+				foreach (var bot in BotWorldSystem.Bots)
+					if (bot.IsAlive && bot.Vitals.InAstral && World.CalamityBiomes.TrySetZoneAstral(bot.Avatar) && BotDiagnostics.Enabled && Main.GameUpdateCount % 600 == 0)
+						BotDiagnostics.Log(bot, "set ZoneAstral for astral spawn pool");
 			orig();
+		}
 	}
 
 	static void KeepNpcsNearBotsActive(On_NPC.orig_CheckActive orig, NPC self)

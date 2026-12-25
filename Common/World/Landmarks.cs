@@ -167,6 +167,68 @@ public static class CalamityBiomes
 		return false;
 	}
 
+	public static bool AstralTilesNear(Microsoft.Xna.Framework.Point center, int radius = 70)
+	{
+		int count = 0;
+		int x0 = System.Math.Max(5, center.X - radius), x1 = System.Math.Min(Main.maxTilesX - 5, center.X + radius);
+		int y0 = System.Math.Max(5, center.Y - radius), y1 = System.Math.Min(Main.maxTilesY - 5, center.Y + radius);
+		for (int x = x0; x <= x1; x += 2)
+			for (int y = y0; y <= y1; y += 2)
+			{
+				var tile = Main.tile[x, y];
+				if (tile.HasTile && TileLandmarks.TryGetValue(tile.TileType, out var land) && land == Landmark.AstralInfection && ++count >= 6)
+					return true;
+			}
+		return false;
+	}
+
+	static System.Reflection.FieldInfo zoneAstralField;
+	static System.Reflection.MethodInfo getCalamityPlayer;
+	static bool astralZoneResolved;
+
+	static void ResolveAstralZone()
+	{
+		if (astralZoneResolved)
+			return;
+		astralZoneResolved = true;
+		if (!Terraria.ModLoader.ModLoader.TryGetMod(CalamityMod, out var mod))
+			return;
+		var cpType = mod.GetType().Assembly.GetType("CalamityMod.CalPlayer.CalamityPlayer");
+		if (cpType == null)
+			return;
+		zoneAstralField = cpType.GetField("ZoneAstral") ?? cpType.GetField("zoneAstral") ?? cpType.GetField("ZoneAstralInfection");
+		foreach (var m in typeof(Terraria.Player).GetMethods())
+			if (m.Name == "GetModPlayer" && m.IsGenericMethodDefinition && m.GetParameters().Length == 0)
+			{
+				getCalamityPlayer = m.MakeGenericMethod(cpType);
+				break;
+			}
+	}
+
+	public static bool ZoneAstralResolved
+	{
+		get { ResolveAstralZone(); return zoneAstralField != null && getCalamityPlayer != null; }
+	}
+
+	public static bool TrySetZoneAstral(Terraria.Player avatar)
+	{
+		ResolveAstralZone();
+		if (zoneAstralField == null || getCalamityPlayer == null)
+			return false;
+		try
+		{
+			var cp = getCalamityPlayer.Invoke(avatar, null);
+			if (cp == null)
+				return false;
+			zoneAstralField.SetValue(cp, true);
+			return true;
+		}
+		catch
+		{
+			return false;
+		}
+	}
+
 	public static void Reset()
 	{
 		TileLandmarks.Clear();

@@ -93,6 +93,7 @@ public sealed class ModBosses : ModSystem
 			return;
 		}
 		BotDiagnostics.LogWorld($"ASTRALLOC count={count} xRange={minX}..{maxX} yRange={minY}..{maxY} centroid=({sumX / count},{sumY / count}) worldW={Main.maxTilesX} surf={(int)Main.worldSurface} dungeonX={Main.dungeonX}");
+		BotDiagnostics.LogWorld($"ZONEASTRAL reflection resolved={World.CalamityBiomes.ZoneAstralResolved}");
 		var profile = new System.Text.StringBuilder("ASTRALPATH surfaceY/liquid X" + maxX + "..1500:");
 		for (int x = maxX; x <= Math.Min(maxX + 520, Main.maxTilesX - 10); x += 20)
 		{
