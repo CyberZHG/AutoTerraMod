@@ -93,7 +93,8 @@ public sealed class ModBosses : ModSystem
 			return;
 		}
 		BotDiagnostics.LogWorld($"ASTRALLOC count={count} xRange={minX}..{maxX} yRange={minY}..{maxY} centroid=({sumX / count},{sumY / count}) worldW={Main.maxTilesX} surf={(int)Main.worldSurface} dungeonX={Main.dungeonX}");
-		BotDiagnostics.LogWorld($"ZONEASTRAL reflection resolved={World.CalamityBiomes.ZoneAstralResolved}");
+		BotDiagnostics.LogWorld($"ZONEASTRAL resolved={World.CalamityBiomes.ZoneAstralResolved} {World.CalamityBiomes.ZoneAstralDiag()}");
+		TestZoneAstralAt((int)(sumX / count), (int)(sumY / count));
 		var profile = new System.Text.StringBuilder("ASTRALPATH surfaceY/liquid X" + maxX + "..1500:");
 		for (int x = maxX; x <= Math.Min(maxX + 520, Main.maxTilesX - 10); x += 20)
 		{
@@ -147,6 +148,38 @@ public sealed class ModBosses : ModSystem
 		finally
 		{
 			avatar.active = wasActive;
+		}
+	}
+
+	static bool zoneAstralTested;
+	static void TestZoneAstralAt(int tileX, int tileY)
+	{
+		if (zoneAstralTested || !World.CalamityBiomes.ZoneAstralResolved)
+			return;
+		zoneAstralTested = true;
+		var avatar = Main.player[Systems.BotWorldSystem.FirstAvatarSlot];
+		var savedPos = avatar.position;
+		bool savedActive = avatar.active;
+		var sharedScene = Main.SceneMetrics;
+		var testScene = new Terraria.SceneMetrics();
+		try
+		{
+			avatar.position = new Microsoft.Xna.Framework.Vector2(tileX * 16f, tileY * 16f);
+			avatar.active = true;
+			Main.SceneMetrics = testScene;
+			testScene.ScanAndExportToMain(new Terraria.SceneMetricsScanSettings { BiomeScanCenterPositionInWorld = avatar.Center, ScanOreFinderData = false });
+			World.CalamityBiomes.UpdateModBiomes(avatar);
+			BotDiagnostics.LogWorld($"ZONEASTRAL test at ({tileX},{tileY}): ZoneAstral={World.CalamityBiomes.GetZoneAstral(avatar)}");
+		}
+		catch (Exception e)
+		{
+			BotDiagnostics.LogWorld($"ZONEASTRAL test failed: {e.InnerException?.Message ?? e.Message}");
+		}
+		finally
+		{
+			Main.SceneMetrics = sharedScene;
+			avatar.position = savedPos;
+			avatar.active = savedActive;
 		}
 	}
 

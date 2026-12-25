@@ -516,6 +516,8 @@ public sealed class BotVitals
 			});
 			if (!Main.dedServ)
 				Avatar.UpdateBiomes();
+			else
+				World.CalamityBiomes.UpdateModBiomes(Avatar);
 		}
 		catch (Exception exception)
 		{
@@ -534,8 +536,6 @@ public sealed class BotVitals
 
 	const int DungeonTileThreshold = 250;
 	const double SkyFraction = 0.35;
-
-	public bool InAstral { get; private set; }
 
 	void ApplyBiomeZones()
 	{
@@ -561,7 +561,6 @@ public sealed class BotVitals
 		Avatar.ZoneTowerVortex = NPC.TowerActiveVortex && NearTower(NPCID.LunarTowerVortex);
 		Avatar.ZoneTowerNebula = NPC.TowerActiveNebula && NearTower(NPCID.LunarTowerNebula);
 		Avatar.ZoneTowerStardust = NPC.TowerActiveStardust && NearTower(NPCID.LunarTowerStardust);
-		InAstral = World.CalamityBiomes.AstralTilesNear(center);
 	}
 
 	void MirrorHealthOnBody(NPC body)

@@ -182,50 +182,87 @@ public static class CalamityBiomes
 		return false;
 	}
 
-	static System.Reflection.FieldInfo zoneAstralField;
-	static System.Reflection.MethodInfo getCalamityPlayer;
-	static bool astralZoneResolved;
+	static System.Reflection.MethodInfo biomeLoaderUpdate;
+	static object biomeLoaderInstance;
+	static bool biomeLoaderResolved;
 
-	static void ResolveAstralZone()
+	static void ResolveBiomeLoader()
 	{
-		if (astralZoneResolved)
+		if (biomeLoaderResolved)
 			return;
-		astralZoneResolved = true;
-		if (!Terraria.ModLoader.ModLoader.TryGetMod(CalamityMod, out var mod))
+		biomeLoaderResolved = true;
+		var asm = typeof(Terraria.ModLoader.ModBiome).Assembly;
+		var t = asm.GetType("Terraria.ModLoader.BiomeLoader");
+		if (t == null)
 			return;
-		var cpType = mod.GetType().Assembly.GetType("CalamityMod.CalPlayer.CalamityPlayer");
-		if (cpType == null)
-			return;
-		zoneAstralField = cpType.GetField("ZoneAstral") ?? cpType.GetField("zoneAstral") ?? cpType.GetField("ZoneAstralInfection");
-		foreach (var m in typeof(Terraria.Player).GetMethods())
-			if (m.Name == "GetModPlayer" && m.IsGenericMethodDefinition && m.GetParameters().Length == 0)
-			{
-				getCalamityPlayer = m.MakeGenericMethod(cpType);
-				break;
-			}
+		biomeLoaderUpdate = t.GetMethod("UpdateBiomes", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance, null, new[] { typeof(Terraria.Player) }, null);
+		var lm = asm.GetType("Terraria.ModLoader.LoaderManager");
+		var get = lm?.GetMethod("Get", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
+		if (get != null && get.IsGenericMethodDefinition)
+		{
+			try { biomeLoaderInstance = get.MakeGenericMethod(t).Invoke(null, null); }
+			catch { biomeLoaderInstance = null; }
+		}
 	}
 
 	public static bool ZoneAstralResolved
 	{
-		get { ResolveAstralZone(); return zoneAstralField != null && getCalamityPlayer != null; }
+		get { ResolveBiomeLoader(); return biomeLoaderUpdate != null && biomeLoaderInstance != null; }
 	}
 
-	public static bool TrySetZoneAstral(Terraria.Player avatar)
+	public static string ZoneAstralDiag()
 	{
-		ResolveAstralZone();
-		if (zoneAstralField == null || getCalamityPlayer == null)
+		ResolveBiomeLoader();
+		return $"method={(biomeLoaderUpdate != null)} instance={(biomeLoaderInstance != null)}";
+	}
+
+	public static bool UpdateModBiomes(Terraria.Player avatar)
+	{
+		ResolveBiomeLoader();
+		if (biomeLoaderUpdate == null || biomeLoaderInstance == null)
 			return false;
 		try
 		{
-			var cp = getCalamityPlayer.Invoke(avatar, null);
-			if (cp == null)
-				return false;
-			zoneAstralField.SetValue(cp, true);
+			biomeLoaderUpdate.Invoke(biomeLoaderInstance, new object[] { avatar });
 			return true;
 		}
 		catch
 		{
 			return false;
+		}
+	}
+
+	static System.Reflection.MethodInfo zoneAstralGetter;
+	static System.Reflection.MethodInfo getCalamityPlayer;
+	static bool zoneAstralGetterResolved;
+
+	public static bool? GetZoneAstral(Terraria.Player avatar)
+	{
+		if (!zoneAstralGetterResolved)
+		{
+			zoneAstralGetterResolved = true;
+			if (Terraria.ModLoader.ModLoader.TryGetMod(CalamityMod, out var mod)
+				&& mod.GetType().Assembly.GetType("CalamityMod.CalPlayer.CalamityPlayer") is System.Type cp)
+			{
+				zoneAstralGetter = cp.GetProperty("ZoneAstral")?.GetGetMethod();
+				foreach (var m in typeof(Terraria.Player).GetMethods())
+					if (m.Name == "GetModPlayer" && m.IsGenericMethodDefinition && m.GetParameters().Length == 0)
+					{
+						getCalamityPlayer = m.MakeGenericMethod(cp);
+						break;
+					}
+			}
+		}
+		if (zoneAstralGetter == null || getCalamityPlayer == null)
+			return null;
+		try
+		{
+			var cp = getCalamityPlayer.Invoke(avatar, null);
+			return cp == null ? null : (bool?)zoneAstralGetter.Invoke(cp, null);
+		}
+		catch
+		{
+			return null;
 		}
 	}
 
