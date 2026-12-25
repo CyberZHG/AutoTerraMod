@@ -52,17 +52,65 @@ public sealed class ModBosses : ModSystem
 		DraedonArsenal.Reset();
 		DraedonMachines.Reset();
 		audited = false;
+		astralRepairDone = false;
 	}
 
 	static bool audited;
 
 	public override void PostUpdateWorld()
 	{
+		RepairAstralMeteorIfMissing();
 		if (audited || !CalamityLoaded || !BotDiagnostics.Enabled || Main.GameUpdateCount < 600)
 			return;
 		audited = true;
 		AuditSummonMaterials();
 		DiagnoseDraedonLab();
+	}
+
+	static bool astralRepairDone;
+	static bool astralResolved;
+	static System.Reflection.FieldInfo astralCounter;
+	static System.Reflection.MethodInfo placeAstralMeteor;
+
+	static void RepairAstralMeteorIfMissing()
+	{
+		if (astralRepairDone || !CalamityLoaded || !Main.hardMode || Main.netMode == 1 || Main.GameUpdateCount < 600)
+			return;
+		bool anyActive = false;
+		foreach (var _ in Main.ActivePlayers)
+		{
+			anyActive = true;
+			break;
+		}
+		if (!anyActive)
+			return;
+		if (!astralResolved)
+		{
+			astralResolved = true;
+			if (ModLoader.TryGetMod("CalamityMod", out var mod))
+			{
+				var asm = mod.GetType().Assembly;
+				astralCounter = asm.GetType("CalamityMod.Systems.BiomeTileCounterSystem")?.GetField("AstralTiles", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
+				placeAstralMeteor = asm.GetType("CalamityMod.World.AstralBiome")?.GetMethod("PlaceAstralMeteor", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
+			}
+		}
+		if (astralCounter == null || placeAstralMeteor == null)
+		{
+			astralRepairDone = true;
+			return;
+		}
+		astralRepairDone = true;
+		if (astralCounter.GetValue(null) is int tiles && tiles > 0)
+			return;
+		try
+		{
+			placeAstralMeteor.Invoke(null, null);
+			BotDiagnostics.LogWorld("ASTRALREPAIR invoked PlaceAstralMeteor: astral was absent post-hardmode (headless WoF pass had no active player to place it)");
+		}
+		catch (Exception e)
+		{
+			BotDiagnostics.LogWorld($"ASTRALREPAIR failed: {e.InnerException?.Message ?? e.Message}");
+		}
 	}
 
 	static void DiagnoseDraedonLab()
