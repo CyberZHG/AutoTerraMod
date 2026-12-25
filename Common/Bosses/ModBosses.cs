@@ -128,11 +128,25 @@ public sealed class ModBosses : ModSystem
 				foreach (var field in world.GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static))
 					if (field.FieldType == typeof(bool) || field.FieldType == typeof(int))
 						BotDiagnostics.LogWorld($"ALLFLAG CalamityWorld.{field.Name}({field.FieldType.Name}) = {field.GetValue(null)}");
-			var downedSystem = calamity.GetType("CalamityMod.World.DownedBossSystem") ?? calamity.GetType("CalamityMod.DownedBossSystem");
-			if (downedSystem != null)
+			foreach (var downedSystem in calamity.GetTypes().Where(t => t.Name.Contains("Downed", StringComparison.OrdinalIgnoreCase) && t.Name.Contains("System", StringComparison.OrdinalIgnoreCase)))
 				foreach (var field in downedSystem.GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static))
 					if (field.FieldType == typeof(bool))
-						BotDiagnostics.LogWorld($"DOWNEDFLAG {field.Name} = {field.GetValue(null)}");
+						BotDiagnostics.LogWorld($"DOWNEDFLAG {downedSystem.FullName}.{field.Name} = {field.GetValue(null)}");
+			int ashes = FindCalamityItem("AshesofCalamity");
+			if (ashes > 0)
+			{
+				var droppers = new List<string>();
+				var dr = new List<Terraria.GameContent.ItemDropRules.DropRateInfo>();
+				for (int n = 1; n < NPCLoader.NPCCount; n++)
+				{
+					dr.Clear();
+					foreach (var rule in Main.ItemDropsDB.GetRulesForNPCID(n, false))
+						rule.ReportDroprates(dr, new Terraria.GameContent.ItemDropRules.DropRateInfoChainFeed(1f));
+					if (dr.Any(d => d.itemId == ashes))
+						droppers.Add($"{InternalName(n) ?? n.ToString()}#{n}(boss={ContentSamples.NpcsByNetId[n].boss},chall={BossCatalog.ChallengeOf(n) != null})");
+				}
+				BotDiagnostics.LogWorld($"ASHESDIAG item#{ashes} droppers=[{string.Join(",", droppers)}] bossDrops=[{string.Join(",", ResourceSources.BossDropsOf(ashes))}] shimmer=[{string.Join(",", ResourceSources.ShimmerSourcesOf(ashes))}]");
+			}
 			var teType = ModContent.GetContent<ModTileEntity>().FirstOrDefault(t => t.GetType().Name == "TECodebreaker")?.GetType();
 			if (teType != null)
 				foreach (var field in teType.GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance))
