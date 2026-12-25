@@ -78,7 +78,11 @@ public static class PillarSiege
 			retreating.Add(bot.Id);
 		bot.Watchdog.RecordProgress();
 		if ((Main.GameUpdateCount + (uint)bot.Id * 37) % SiegeLogTicks == 0)
-			BotDiagnostics.Log(bot, $"siege {pillar.TypeName}: shield={(pillar.dontTakeDamage ? "up" : "down")} life={pillar.life} distance={Vector2.Distance(bot.Center, pillar.Center) / 16f:0} retreating={retreating.Contains(bot.Id)} health={health:0.00} weapon={bot.Hands.BestWeapon()?.Name}");
+		{
+			int nearPillar = Main.npc.Count(npc => Engagement.IsHostileTarget(npc) && !Bosses.BossRituals.Pillars.Contains(npc.type) && Vector2.Distance(npc.Center, pillar.Center) < LeashRadius);
+			int nearBot = Main.npc.Count(npc => Engagement.IsHostileTarget(npc) && !Bosses.BossRituals.Pillars.Contains(npc.type) && Vector2.Distance(npc.Center, bot.Center) < ChaseRadius);
+			BotDiagnostics.Log(bot, $"siege {pillar.TypeName}: shield={(pillar.dontTakeDamage ? "up" : "down")} life={pillar.life} distance={Vector2.Distance(bot.Center, pillar.Center) / 16f:0} guards(pillar/bot)={nearPillar}/{nearBot} retreating={retreating.Contains(bot.Id)} health={health:0.00} weapon={bot.Hands.BestWeapon()?.Name}");
+		}
 		if (retreating.Contains(bot.Id))
 		{
 			if (Engagement.NearestHostile(bot, CloseThreatRadius, true) is NPC close)
