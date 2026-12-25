@@ -888,14 +888,31 @@ public sealed class BotHands
 		Swing(weapon, CombinedHooks.TotalAnimationTime(weapon.useAnimation, Avatar, weapon), target.Center);
 		var area = SwingArea(target, weapon);
 		CutTilesIn(area);
-		HitWithSwing(target, weapon);
-		foreach (var npc in Tasks.Engagement.HostilesIn(bot, area))
+		bool projectileIsTheHit = weapon.shoot > ProjectileID.None && (IsYoyo(weapon) || IsWhip(weapon));
+		if (weapon.shoot > ProjectileID.None && !(IsYoyo(weapon) && HasActiveProjectile(weapon.shoot)))
 		{
-			if (npc != target)
-				HitWithSwing(npc, weapon);
+			var muzzle = body.Center;
+			ShootNatively(weapon, muzzle, Aim(muzzle, target, Math.Max(weapon.shootSpeed, 7f), weapon.shoot), weapon.shoot, Avatar.GetWeaponDamage(weapon), Avatar.GetWeaponKnockback(weapon));
+		}
+		if (!projectileIsTheHit)
+		{
+			HitWithSwing(target, weapon);
+			foreach (var npc in Tasks.Engagement.HostilesIn(bot, area))
+			{
+				if (npc != target)
+					HitWithSwing(npc, weapon);
+			}
 		}
 		bot.Watchdog.RecordProgress();
 		return true;
+	}
+
+	bool HasActiveProjectile(int type)
+	{
+		foreach (var projectile in World.EntityIndex.AvatarProjectiles)
+			if (projectile.active && projectile.owner == Avatar.whoAmI && projectile.type == type)
+				return true;
+		return false;
 	}
 
 	void HitWithSwing(NPC npc, Item weapon)
@@ -918,6 +935,8 @@ public sealed class BotHands
 
 	public int ShotsFired { get; set; }
 
+	static bool shootFailureLogged;
+
 	const int ChannelledBeam = ProjectileID.ShadowBeamFriendly;
 
 	public bool Fire(NPC target, Item weapon)
@@ -929,11 +948,13 @@ public sealed class BotHands
 		float speed = weapon.shootSpeed;
 		int damage = Avatar.GetWeaponDamage(weapon);
 		float knockback = Avatar.GetWeaponKnockback(weapon);
+		int ammoType = 0;
 		if (IsRangedWeapon(weapon))
 		{
 			var ammo = FindAmmo(weapon.useAmmo);
 			if (ammo == null)
 				return false;
+			ammoType = ammo.type;
 			if (ammo.shoot > ProjectileID.None)
 				projectileType = ammo.shoot;
 			speed += ammo.shootSpeed;
@@ -954,15 +975,63 @@ public sealed class BotHands
 		if (weapon.channel && IsMagicWeapon(weapon))
 			projectileType = ChannelledBeam;
 		var origin = bot.Npc.Center;
-		int index = Projectile.NewProjectile(new EntitySource_Misc("AutoTerraMod:BotShot"), origin, Aim(origin, target, speed, projectileType), projectileType, damage, knockback, Main.myPlayer);
-		var projectile = Main.projectile[index];
-		Bosses.BossCredit.RegisterShot(projectile, bot);
-		projectile.usesLocalNPCImmunity = true;
-		projectile.localNPCHitCooldown = ProjectileHitCooldown;
-		projectile.CritChance = Avatar.GetWeaponCrit(weapon);
+		ShootNatively(weapon, origin, Aim(origin, target, speed, projectileType), projectileType, damage, knockback, ammoType);
 		bot.Watchdog.RecordProgress();
 		Swing(weapon, CombinedHooks.TotalUseTime(weapon.useTime, Avatar, weapon), target.Center);
 		return true;
+	}
+
+	void ShootNatively(Item weapon, Vector2 origin, Vector2 velocity, int type, int damage, float knockback, int ammoType = 0)
+	{
+		if (type <= ProjectileID.None || bot.Npc is not NPC body)
+			return;
+		BotVitals.SyncAvatar(body, Avatar);
+		int slot = Inventory.FindSlot(Avatar, weapon);
+		int prevSel = Avatar.selectedItem, prevAnim = Avatar.itemAnimation, prevTime = Avatar.itemTime, prevDir = Avatar.direction;
+		bool prevUse = Avatar.controlUseItem;
+		if (slot >= 0)
+			Avatar.selectedItem = slot;
+		Avatar.controlUseItem = true;
+		Avatar.itemAnimation = Math.Max(1, prevAnim);
+		Avatar.itemTime = 0;
+		Avatar.direction = velocity.X >= 0f ? 1 : -1;
+		try
+		{
+			using (Systems.AvatarPresence.Enter())
+			{
+				var source = new EntitySource_ItemUse_WithAmmo(Avatar, weapon, ammoType);
+				int shotType = type, shotDamage = damage;
+				float shotKnockback = knockback;
+				var shotPos = origin;
+				var shotVel = velocity;
+				CombinedHooks.ModifyShootStats(Avatar, weapon, ref shotPos, ref shotVel, ref shotType, ref shotDamage, ref shotKnockback);
+				if (shotType > ProjectileID.None && CombinedHooks.CanShoot(Avatar, weapon)
+					&& CombinedHooks.Shoot(Avatar, weapon, source, shotPos, shotVel, shotType, shotDamage, shotKnockback))
+				{
+					int index = Projectile.NewProjectile(source, shotPos, shotVel, shotType, shotDamage, shotKnockback, Avatar.whoAmI);
+					var projectile = Main.projectile[index];
+					projectile.usesLocalNPCImmunity = true;
+					projectile.localNPCHitCooldown = ProjectileHitCooldown;
+					projectile.CritChance = Avatar.GetWeaponCrit(weapon);
+				}
+			}
+		}
+		catch (Exception exception)
+		{
+			if (!shootFailureLogged)
+			{
+				shootFailureLogged = true;
+				ModContent.GetInstance<AutoTerraMod>().Logger.Warn($"Native shoot failed for {weapon.Name}", exception);
+			}
+		}
+		finally
+		{
+			Avatar.selectedItem = prevSel;
+			Avatar.itemAnimation = prevAnim;
+			Avatar.itemTime = prevTime;
+			Avatar.controlUseItem = prevUse;
+			Avatar.direction = prevDir;
+		}
 	}
 
 	static Vector2 Aim(Vector2 origin, NPC target, float speed, int projectileType)

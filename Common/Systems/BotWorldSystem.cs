@@ -47,6 +47,18 @@ public sealed class BotWorldSystem : ModSystem
 		return null;
 	}
 
+	public static Bot BotByAvatar(int whoAmI)
+	{
+		if (whoAmI < FirstAvatarSlot)
+			return null;
+		foreach (var bot in Bots)
+		{
+			if (bot.Avatar?.whoAmI == whoAmI)
+				return bot;
+		}
+		return null;
+	}
+
 	public static FactionKnowledge KnowledgeOf(Faction faction) =>
 		Relation == FactionRelation.Cooperate ? sharedKnowledge : faction.Knowledge;
 
