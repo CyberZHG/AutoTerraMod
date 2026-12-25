@@ -117,7 +117,7 @@ public static class BossRituals
 			if (recipe.requiredItem.All(ingredient => RecipeIndex.AcceptedTypes(recipe, ingredient).Any(type => !ItemUnobtainable(type, new HashSet<int>(visited), depth + 1))))
 				return false;
 		foreach (var bossType in ResourceSources.BossDropsOf(item))
-			if (!BossBeatable(bossType, visited, depth))
+			if (BossBeatable(bossType, visited, depth))
 				return false;
 		foreach (var source in ResourceSources.ShimmerSourcesOf(item))
 			if (!ItemUnobtainable(source, new HashSet<int>(visited), depth + 1))
