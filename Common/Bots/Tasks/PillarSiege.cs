@@ -19,6 +19,7 @@ public static class PillarSiege
 	const float ChaseRadius = 16f * 40f;
 	const float CloseThreatRadius = 16f * 6f;
 	const float HoldRadius = 16f * 4f;
+	const float SiegeHoldRadius = 16f * 12f;
 	const float SiegeReach = 16f * 120f;
 	const float RetreatHealth = 0.35f;
 	const float ResumeHealth = 0.6f;
@@ -100,11 +101,11 @@ public static class PillarSiege
 			return;
 		}
 		var guard = Main.npc.Where(npc => Engagement.IsHostileTarget(npc) && !bot.IsIgnoring(npc) && !Bosses.BossRituals.Pillars.Contains(npc.type)
-				&& Vector2.Distance(npc.Center, camp) < LeashRadius && Vector2.Distance(npc.Center, bot.Center) < ChaseRadius)
+				&& Vector2.Distance(npc.Center, pillar.Center) < LeashRadius && Vector2.Distance(npc.Center, bot.Center) < ChaseRadius)
 			.OrderBy(npc => Vector2.DistanceSquared(npc.Center, bot.Center)).FirstOrDefault();
 		if (guard != null)
 			Engagement.Fight(bot, guard);
 		else
-			travel(camp, HoldRadius);
+			travel(pillar.Center, SiegeHoldRadius);
 	}
 }
