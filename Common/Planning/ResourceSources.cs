@@ -79,6 +79,8 @@ public static class ResourceSources
 
 	static Dictionary<int, TileSource> tileSources;
 	static Dictionary<int, NpcSource> npcSources;
+	static Dictionary<int, List<int>> bossDrops;
+	static Dictionary<int, List<int>> shimmerInto;
 
 	public static void Warm()
 	{
@@ -93,6 +95,60 @@ public static class ResourceSources
 		soulSources.Clear();
 		tileSources = null;
 		npcSources = null;
+		bossDrops = null;
+		shimmerInto = null;
+	}
+
+	static readonly int[] NoSources = System.Array.Empty<int>();
+
+	public static IReadOnlyList<int> BossDropsOf(int itemType)
+	{
+		bossDrops ??= BuildBossDrops();
+		return bossDrops.TryGetValue(itemType, out var list) ? list : NoSources;
+	}
+
+	static Dictionary<int, List<int>> BuildBossDrops()
+	{
+		var map = new Dictionary<int, List<int>>();
+		var drops = new List<DropRateInfo>();
+		for (int npcType = 1; npcType < NPCLoader.NPCCount; npcType++)
+		{
+			if (!ContentSamples.NpcsByNetId.ContainsKey(npcType) || Bosses.BossCatalog.ChallengeOf(npcType) == null)
+				continue;
+			drops.Clear();
+			foreach (var rule in Main.ItemDropsDB.GetRulesForNPCID(npcType, false))
+				rule.ReportDroprates(drops, new DropRateInfoChainFeed(1f));
+			foreach (var drop in drops.Where(drop => drop.conditions == null || drop.conditions.All(HoldsInThisWorld)))
+			{
+				if (!map.TryGetValue(drop.itemId, out var list))
+					map[drop.itemId] = list = new List<int>();
+				if (!list.Contains(npcType))
+					list.Add(npcType);
+			}
+		}
+		return map;
+	}
+
+	public static IReadOnlyList<int> ShimmerSourcesOf(int itemType)
+	{
+		shimmerInto ??= BuildShimmer();
+		return shimmerInto.TryGetValue(itemType, out var list) ? list : NoSources;
+	}
+
+	static Dictionary<int, List<int>> BuildShimmer()
+	{
+		var map = new Dictionary<int, List<int>>();
+		var transform = ItemID.Sets.ShimmerTransformToItem;
+		for (int source = 0; source < transform.Length; source++)
+		{
+			int target = transform[source];
+			if (target <= 0)
+				continue;
+			if (!map.TryGetValue(target, out var list))
+				map[target] = list = new List<int>();
+			list.Add(source);
+		}
+		return map;
 	}
 
 	public static bool IsWood(int itemType) => WoodItems.Contains(itemType);

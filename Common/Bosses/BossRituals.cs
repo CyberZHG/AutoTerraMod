@@ -113,12 +113,26 @@ public static class BossRituals
 		if (Shops.IsSold(item) || ResourceSources.HasDropSource(item))
 			return false;
 		var recipes = RecipeIndex.For(item);
-		if (recipes.Count == 0)
-			return true;
 		foreach (var recipe in recipes)
 			if (recipe.requiredItem.All(ingredient => RecipeIndex.AcceptedTypes(recipe, ingredient).Any(type => !ItemUnobtainable(type, new HashSet<int>(visited), depth + 1))))
 				return false;
+		foreach (var bossType in ResourceSources.BossDropsOf(item))
+			if (!BossBeatable(bossType, visited, depth))
+				return false;
+		foreach (var source in ResourceSources.ShimmerSourcesOf(item))
+			if (!ItemUnobtainable(source, new HashSet<int>(visited), depth + 1))
+				return false;
 		return true;
+	}
+
+	static bool BossBeatable(int bossType, HashSet<int> visited, int depth)
+	{
+		if (depth > 7 || BossCatalog.ChallengeOf(bossType) is not { } challenge)
+			return true;
+		var summons = challenge.Triggers.OfType<SummonItemTrigger>().ToList();
+		if (summons.Count == 0 || summons.Count != challenge.Triggers.Count())
+			return true;
+		return summons.Any(trigger => !ItemUnobtainable(trigger.Item, new HashSet<int>(visited), depth + 1));
 	}
 
 	static readonly HashSet<int> OrbTiles = new() { TileID.ShadowOrbs };
