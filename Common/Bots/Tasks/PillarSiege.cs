@@ -19,7 +19,6 @@ public static class PillarSiege
 	const float ChaseRadius = 16f * 40f;
 	const float CloseThreatRadius = 16f * 6f;
 	const float HoldRadius = 16f * 4f;
-	const float SiegeHoldRadius = 16f * 12f;
 	const float SiegeReach = 16f * 120f;
 	const float RetreatHealth = 0.35f;
 	const float ResumeHealth = 0.6f;
@@ -81,7 +80,8 @@ public static class PillarSiege
 		{
 			int nearPillar = Main.npc.Count(npc => Engagement.IsHostileTarget(npc) && !Bosses.BossRituals.Pillars.Contains(npc.type) && Vector2.Distance(npc.Center, pillar.Center) < LeashRadius);
 			int nearBot = Main.npc.Count(npc => Engagement.IsHostileTarget(npc) && !Bosses.BossRituals.Pillars.Contains(npc.type) && Vector2.Distance(npc.Center, bot.Center) < ChaseRadius);
-			BotDiagnostics.Log(bot, $"siege {pillar.TypeName}: shield={(pillar.dontTakeDamage ? "up" : "down")} life={pillar.life} distance={Vector2.Distance(bot.Center, pillar.Center) / 16f:0} guards(pillar/bot)={nearPillar}/{nearBot} retreating={retreating.Contains(bot.Id)} health={health:0.00} weapon={bot.Hands.BestWeapon()?.Name}");
+			var av = bot.Avatar;
+			BotDiagnostics.Log(bot, $"siege {pillar.TypeName}: shield={(pillar.dontTakeDamage ? "up" : "down")} life={pillar.life} distance={Vector2.Distance(bot.Center, pillar.Center) / 16f:0} guards(pillar/bot)={nearPillar}/{nearBot} zone=S{(av.ZoneTowerSolar ? 1 : 0)}V{(av.ZoneTowerVortex ? 1 : 0)}N{(av.ZoneTowerNebula ? 1 : 0)}D{(av.ZoneTowerStardust ? 1 : 0)} pY={pillar.Center.Y / 16f:0} bY={bot.Center.Y / 16f:0} surf={(int)Main.worldSurface} retreating={retreating.Contains(bot.Id)} health={health:0.00} weapon={bot.Hands.BestWeapon()?.Name}");
 		}
 		if (retreating.Contains(bot.Id))
 		{
@@ -105,11 +105,11 @@ public static class PillarSiege
 			return;
 		}
 		var guard = Main.npc.Where(npc => Engagement.IsHostileTarget(npc) && !bot.IsIgnoring(npc) && !Bosses.BossRituals.Pillars.Contains(npc.type)
-				&& Vector2.Distance(npc.Center, pillar.Center) < LeashRadius && Vector2.Distance(npc.Center, bot.Center) < ChaseRadius)
+				&& Vector2.Distance(npc.Center, bot.Center) < ChaseRadius)
 			.OrderBy(npc => Vector2.DistanceSquared(npc.Center, bot.Center)).FirstOrDefault();
 		if (guard != null)
 			Engagement.Fight(bot, guard);
 		else
-			travel(pillar.Center, SiegeHoldRadius);
+			travel(camp, HoldRadius);
 	}
 }
