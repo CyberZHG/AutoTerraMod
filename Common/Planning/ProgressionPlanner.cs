@@ -53,6 +53,13 @@ public static class ProgressionPlanner
 	static PlanStep NextStepInner(Bot bot, System.Func<ProgressionGoal, bool> isSuppressed, out ProgressionGoal source)
 	{
 		ladder ??= ProgressionGoals.Build();
+		if (expeditions.TryGetValue(bot.Id, out var bossRun) && bossRun.goal is BossGoal
+			&& ContinueExpedition(bot, isSuppressed) is PlanStep bossLeg)
+		{
+			expeditions[bot.Id] = (bossRun.goal, Main.GameUpdateCount + (uint)(ExpeditionCommitmentTicks * WorldScale));
+			source = bossRun.goal;
+			return bossLeg;
+		}
 		foreach (var goal in ladder)
 		{
 			using var probe = Probes.Measure(goal.ProbeLabel);
