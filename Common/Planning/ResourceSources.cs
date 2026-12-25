@@ -118,7 +118,7 @@ public static class ResourceSources
 			drops.Clear();
 			foreach (var rule in Main.ItemDropsDB.GetRulesForNPCID(npcType, false))
 				rule.ReportDroprates(drops, new DropRateInfoChainFeed(1f));
-			foreach (var drop in drops.Where(drop => drop.conditions == null || drop.conditions.All(HoldsInThisWorld)))
+			foreach (var drop in drops)
 			{
 				if (!map.TryGetValue(drop.itemId, out var list))
 					map[drop.itemId] = list = new List<int>();
