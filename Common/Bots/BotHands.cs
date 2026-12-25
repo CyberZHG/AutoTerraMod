@@ -936,6 +936,7 @@ public sealed class BotHands
 	public int ShotsFired { get; set; }
 
 	static bool shootFailureLogged;
+	static readonly System.Collections.Generic.HashSet<int> nativeEffectLogged = new();
 
 	const int ChannelledBeam = ProjectileID.ShadowBeamFriendly;
 
@@ -1005,8 +1006,11 @@ public sealed class BotHands
 				var shotPos = origin;
 				var shotVel = velocity;
 				CombinedHooks.ModifyShootStats(Avatar, weapon, ref shotPos, ref shotVel, ref shotType, ref shotDamage, ref shotKnockback);
-				if (shotType > ProjectileID.None && CombinedHooks.CanShoot(Avatar, weapon)
-					&& CombinedHooks.Shoot(Avatar, weapon, source, shotPos, shotVel, shotType, shotDamage, shotKnockback))
+				bool canShoot = shotType > ProjectileID.None && CombinedHooks.CanShoot(Avatar, weapon);
+				bool runVanilla = canShoot && CombinedHooks.Shoot(Avatar, weapon, source, shotPos, shotVel, shotType, shotDamage, shotKnockback);
+				if (BotDiagnostics.Enabled && canShoot && !runVanilla && nativeEffectLogged.Add(weapon.type))
+					BotDiagnostics.Log(bot, $"native Shoot from {weapon.Name} spawned custom projectiles");
+				if (runVanilla)
 				{
 					int index = Projectile.NewProjectile(source, shotPos, shotVel, shotType, shotDamage, shotKnockback, Avatar.whoAmI);
 					var projectile = Main.projectile[index];
