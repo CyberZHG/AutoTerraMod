@@ -31,6 +31,8 @@ public sealed class BossWatch : ModSystem
 
 	static void LogProgressionSnapshot()
 	{
+		if (!BotDiagnostics.Enabled)
+			return;
 		var applicable = BossCatalog.Challenges.Where(BossCatalog.AppliesToThisWorld).ToList();
 		var vanilla = applicable.Where(c => c.BossType < Terraria.ID.NPCID.Count).ToList();
 		var modded = applicable.Where(c => c.BossType >= Terraria.ID.NPCID.Count).ToList();
@@ -89,6 +91,8 @@ public sealed class BossWatch : ModSystem
 
 	static void LogBulbs()
 	{
+		if (!BotDiagnostics.Enabled)
+			return;
 		var bulbs = new List<Point>();
 		for (int x = 10; x < Main.maxTilesX - 10; x++)
 		{
@@ -108,6 +112,8 @@ public sealed class BossWatch : ModSystem
 
 	static void CountFishronRage()
 	{
+		if (!BotDiagnostics.Enabled)
+			return;
 		var fishron = Main.npc.FirstOrDefault(npc => npc.active && npc.type == Terraria.ID.NPCID.DukeFishron);
 		if (fishron == null)
 			return;
@@ -130,6 +136,8 @@ public sealed class BossWatch : ModSystem
 		foreach (var challenge in BossCatalog.Challenges.Where(BossCatalog.IsBossAlive))
 		{
 			BossCredit.CheckCalibration(challenge, over: false);
+			if (!BotDiagnostics.Enabled)
+				continue;
 			var parts = Main.npc.Where(npc => npc.active && challenge.IsPart(npc.type)).ToList();
 			BotDiagnostics.LogWorld($"boss fight {challenge.Name}: parts [{string.Join(", ", parts.Select(npc => $"{npc.TypeName} {npc.life}{(npc.dontTakeDamage ? " shielded" : "")}"))}], life left {parts.Where(npc => npc.realLife < 0 || npc.realLife == npc.whoAmI).Sum(npc => npc.life)} at {parts.FirstOrDefault()?.Center.ToTileCoordinates()}; damage {BossCredit.DescribeFight(challenge)}{(challenge.BossType == Terraria.ID.NPCID.DukeFishron ? FishronRage() : "")}");
 		}
