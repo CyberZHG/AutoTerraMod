@@ -465,10 +465,19 @@ public abstract class BotTask
 				return true;
 			}
 			var tunnelLeg = Bot.Center + Vector2.Normalize(target - Bot.Center) * TunnelLegPixels;
+			var targetTile = target.ToTileCoordinates();
+			bool targetOnSurface = targetTile.Y <= TileQuery.SurfaceY(targetTile.X) + SurfaceFirstDepth;
 			if (World.Hellbridge.PassageAbove(Bot.CenterTile) is Point passage && target.Y < Bot.Center.Y)
 				tunnelLeg = passage.ToWorldCoordinates();
 			else if (legsFailing || !Navigation.PathFinder.InsideWalledMaze(target.ToTileCoordinates()) && CrossesWalledMaze(Bot.Center, tunnelLeg))
 				tunnelLeg = new Vector2(Bot.Center.X, (TileQuery.SurfaceY(Bot.CenterTile.X) - 2) * 16f);
+			else if (targetOnSurface)
+			{
+				int legCol = (int)Utils.Clamp(tunnelLeg.X / 16f, 5f, Main.maxTilesX - 5f);
+				float legGround = (TileQuery.SurfaceY(legCol) - 2) * 16f;
+				if (tunnelLeg.Y < legGround - 16f)
+					tunnelLeg = new Vector2(tunnelLeg.X, legGround);
+			}
 			BotDiagnostics.Log(Bot, $"stuck far from {target.ToTileCoordinates()}, tunneling a leg toward {tunnelLeg.ToTileCoordinates()}");
 			legTunnel = (tunnelLeg, target);
 			tunnelingSince = Main.GameUpdateCount;
