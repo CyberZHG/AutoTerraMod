@@ -269,7 +269,8 @@ public sealed class CraftTask : BotTask
 		}
 		if (!TravelOrTunnel(shore.ToWorldCoordinates(), StationArrivalRadius))
 		{
-			BotDiagnostics.Log(Bot, $"stuck walking to water at {shore}");
+			WaterFinder.MarkWaterUnreachable(shore);
+			BotDiagnostics.Log(Bot, $"water at {shore} unreachable; will not force water potions");
 			IsFinished = true;
 		}
 	}

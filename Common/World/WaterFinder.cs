@@ -22,6 +22,21 @@ public static class WaterFinder
 		cache.Clear();
 		honey = null;
 		unreachableHoney.Clear();
+		unreachableWater.Clear();
+	}
+
+	static readonly Dictionary<Point, uint> unreachableWater = new();
+	const int UnreachableWaterRadius = 12;
+	const uint UnreachableWaterTicks = 3600;
+
+	public static void MarkWaterUnreachable(Point spot) => unreachableWater[spot] = Main.GameUpdateCount;
+
+	static bool WaterUnreachable(Point spot)
+	{
+		foreach (var (bad, at) in unreachableWater)
+			if (Main.GameUpdateCount - at < UnreachableWaterTicks && System.Math.Abs(bad.X - spot.X) <= UnreachableWaterRadius && System.Math.Abs(bad.Y - spot.Y) <= UnreachableWaterRadius)
+				return true;
+		return false;
 	}
 
 	public static bool IsNearWater(Point center)
@@ -39,7 +54,7 @@ public static class WaterFinder
 
 	public static Point? NearestShore(Point anchor)
 	{
-		if (cache.TryGetValue(anchor, out var cached) && Main.GameUpdateCount - cached.tick < CacheTicks)
+		if (cache.TryGetValue(anchor, out var cached) && Main.GameUpdateCount - cached.tick < CacheTicks && !(cached.shore is Point stale && WaterUnreachable(stale)))
 			return cached.shore;
 		var best = ScanShore(anchor, anchor.X - SearchHalfWidth, anchor.X + SearchHalfWidth) ?? OceanShore(anchor);
 		cache[anchor] = (Main.GameUpdateCount, best);
@@ -85,6 +100,8 @@ public static class WaterFinder
 					continue;
 				var surface = new Point(x, y - 1);
 				if (Bosses.BossRituals.InPillarZone(surface.ToWorldCoordinates()))
+					continue;
+				if (WaterUnreachable(surface))
 					continue;
 				long distance = WorldScan.DistanceSq(anchor, surface);
 				if (distance < bestDistance)
