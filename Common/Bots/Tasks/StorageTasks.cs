@@ -192,11 +192,38 @@ public sealed class WithdrawTask : ChestVisitTask
 			var sample = new Item();
 			sample.SetDefaults(step.ItemType);
 			sample.stack = step.Amount;
-			Junk.MakeRoomFor(Bot, sample);
+			if (!Junk.MakeRoomFor(Bot, sample))
+				StashSurplusInto(chest);
 		}
 		int taken = BaseStorage.Withdraw(Avatar, chest, step.ItemType, step.Amount);
 		if (taken > 0)
 			Bot.WithdrawnAt[step.ItemType] = Main.GameUpdateCount;
 		BotDiagnostics.Log(Bot, $"withdrew {Lang.GetItemNameValue(step.ItemType)} x{taken}");
+	}
+
+	void StashSurplusInto(Chest chest)
+	{
+		var into = BaseStorage.Chests(Bot.Faction)
+			.Where(candidate => candidate == chest || Bot.Hands.CanReach(null, BaseStorage.TileOf(candidate)))
+			.OrderBy(candidate => candidate == chest ? 0 : 1)
+			.ToList();
+		foreach (var item in Kit.ItemsToStore(Bot))
+		{
+			if (item.type == step.ItemType)
+				continue;
+			foreach (var target in into)
+			{
+				var leftover = BaseStorage.Deposit(target, item.Clone());
+				int moved = item.stack - (leftover.IsAir ? 0 : leftover.stack);
+				item.stack -= moved;
+				if (item.stack <= 0)
+				{
+					item.TurnToAir();
+					break;
+				}
+			}
+			if (Inventory.HasRoomForType(Avatar, step.ItemType))
+				return;
+		}
 	}
 }

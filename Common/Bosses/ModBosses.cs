@@ -516,6 +516,39 @@ public sealed class ModBosses : ModSystem
 			BotDiagnostics.LogWorld($"CALFALLBACK name={InternalName(boss.boss)} prog={boss.progression:0.####}"
 				+ $" summon={(ContentSamples.ItemsByType.TryGetValue(boss.summon, out var summonSample) ? summonSample.ModItem?.Name : boss.summon.ToString())}"
 				+ $" parts={string.Join(",", boss.parts.Select(InternalName))}");
+		DumpModDownedState();
+	}
+
+	static void DumpModDownedState()
+	{
+		var modded = BossCatalog.Challenges.Where(challenge => challenge.BossType >= NPCID.Count).ToList();
+		int done = modded.Count(challenge => challenge.IsDefeated());
+		int unobtainable = modded.Count(challenge => !challenge.IsDefeated() && BossRituals.SummonUnobtainable(challenge));
+		BotDiagnostics.LogWorld($"=== MODDED BOSS DOWNED STATE (snapshot): {done}/{modded.Count} defeated, {unobtainable} unobtainable, {modded.Count - done - unobtainable} remaining-obtainable ===");
+		foreach (var challenge in modded)
+			BotDiagnostics.LogWorld($"CALDOWNED [{challenge.Name}]={InternalName(challenge.BossType)} downed={challenge.IsDefeated()} unlocked={challenge.IsUnlocked} unobtainable={BossRituals.SummonUnobtainable(challenge)}");
+		DumpDownedBossSystemFields();
+	}
+
+	static void DumpDownedBossSystemFields()
+	{
+		if (!ModLoader.TryGetMod("CalamityMod", out var calamity))
+			return;
+		var downedTypes = calamity.Code.GetTypes()
+			.Where(type => type.Name.Contains("Downed", StringComparison.OrdinalIgnoreCase)
+				|| type.GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)
+					.Any(field => field.FieldType == typeof(bool) && field.Name.StartsWith("downed", StringComparison.OrdinalIgnoreCase)))
+			.ToList();
+		BotDiagnostics.LogWorld($"CALDOWNEDTYPE candidates: {string.Join(", ", downedTypes.Select(type => type.FullName))}");
+		foreach (var type in downedTypes)
+			foreach (var field in type.GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)
+				.Where(field => field.FieldType == typeof(bool) && field.Name.StartsWith("downed", StringComparison.OrdinalIgnoreCase))
+				.OrderBy(field => field.Name))
+			{
+				bool value = (bool)field.GetValue(null);
+				if (value || type.Name.Contains("Downed", StringComparison.OrdinalIgnoreCase))
+					BotDiagnostics.LogWorld($"CALDOWNEDFIELD {type.Name}.{field.Name} = {value}");
+			}
 	}
 
 	static void AuditSummonMaterials()
