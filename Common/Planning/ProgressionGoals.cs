@@ -214,6 +214,36 @@ public sealed class CraftableUpgradeGoal : ProgressionGoal
 		return null;
 	}
 
+	public static PlanStep GatheredUpgrade(Bot bot)
+	{
+		var currentByKind = new Dictionary<GearKind, int>();
+		foreach (var kind in KindsFor(bot))
+			currentByKind[kind] = Equipment.BestPower(bot.Avatar, kind);
+		Recipe best = null;
+		float bestGain = 0f;
+		foreach (var recipe in GearRecipes())
+		{
+			foreach (var (kind, current) in currentByKind)
+			{
+				int power = Equipment.PowerOf(recipe.createItem, kind);
+				if (power <= current + 2 || power <= current * UpgradeRatio)
+					continue;
+				float gain = current <= 0 ? power : (power - current) / (float)current;
+				if (gain > bestGain)
+				{
+					bestGain = gain;
+					best = recipe;
+				}
+			}
+		}
+		if (best == null)
+			return null;
+		var step = ProgressionPlanner.Obtain(bot, best.createItem.type, 1);
+		return step is GatherStep or CraftStep or WithdrawStep or PlaceStationStep ? step : null;
+	}
+
+	const float UpgradeRatio = 1.2f;
+
 	static bool HasStations(Bot bot, Recipe recipe) => recipe.requiredTile.All(tile => tile < 0
 		|| Stations.IsReachableStation(bot.Faction, tile, bot.CenterTile)
 		|| Bots.Tasks.CraftTask.IsPortableStationTile(tile) && Stations.ItemsPlacing(tile).Any(item => Inventory.Count(bot.Avatar, item) > 0));
@@ -229,7 +259,7 @@ public sealed class CraftableUpgradeGoal : ProgressionGoal
 	{
 		if (cache.TryGetValue(bot.Id, out var cached) && Terraria.Main.GameUpdateCount - cached.at < CacheTicks && StillValid(bot, cached.step))
 			return cached.step;
-		var step = StoredUpgrade(bot) ?? CraftedUpgrade(bot);
+		var step = StoredUpgrade(bot) ?? CraftedUpgrade(bot) ?? GatheredUpgrade(bot);
 		cache[bot.Id] = (Terraria.Main.GameUpdateCount, step);
 		return step;
 	}
