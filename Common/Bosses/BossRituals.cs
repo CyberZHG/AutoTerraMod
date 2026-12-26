@@ -510,12 +510,27 @@ public static class BossRituals
 		var moonLord = BossCatalog.ChallengeOf(NPCID.MoonLordCore);
 		if (moonLord == null || !FightsPillars(bot) || Main.npc.Any(npc => npc.active && npc.boss) || FocusPillar(bot.Faction) is not NPC pillar || SiegeStalled(bot, pillar))
 			return null;
+		// Prefer the Celestial Sigil when the faction can make one: it summons Moon Lord at a safe base
+		// arena, the vanilla shortcut past towers that stand across terrain the faction cannot cross.
+		// The sigil costs 20 of each lunar fragment, which only drop from towers, so this self-balances:
+		// with fragments in hand, summon directly; without them, fall through and besiege the towers.
+		if (CanMakeCelestialSigil(bot, moonLord))
+			return null;
 		if (bot.Faction.Rally != null && bot.Faction.RallyBossType != moonLord.BossType)
 		{
 			BotDiagnostics.Log(bot, $"calling off the {Lang.GetNPCNameValue(bot.Faction.RallyBossType)} rally while the celestial pillars stand");
 			bot.Faction.Rally = null;
 		}
 		return new SummonBossStep(moonLord, new PillarsTrigger(), Bots.Tasks.PillarSiege.StagingFor(pillar, bot.Faction), null);
+	}
+
+	static bool CanMakeCelestialSigil(Bot bot, BossChallenge moonLord)
+	{
+		if (moonLord.Triggers.OfType<SummonItemTrigger>().FirstOrDefault() is not { } sigil)
+			return false;
+		if (Inventory.Count(bot.Avatar, sigil.Item) > 0)
+			return true;
+		return ProgressionPlanner.Obtain(bot, sigil.Item, 1) is not (BlockedStep or IdleStep);
 	}
 
 	const uint SiegePatienceTicks = 5 * 3600;
