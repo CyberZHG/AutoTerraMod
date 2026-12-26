@@ -530,8 +530,18 @@ public static class BossRituals
 			return false;
 		if (Inventory.Count(bot.Avatar, sigil.Item) > 0)
 			return true;
-		return ProgressionPlanner.Obtain(bot, sigil.Item, 1) is not (BlockedStep or IdleStep);
+		// Only defer the siege when the sigil's materials are already in hand. The lunar fragments drop
+		// only from the towers, so Obtain() happily returns a (non-blocked) GatherStep that would send the
+		// faction back to the very towers it is trying to skip -- a deadlock that leaves the towers
+		// standing. Require every ingredient to be held, otherwise fall through and besiege the towers.
+		foreach (var recipe in RecipeIndex.For(sigil.Item))
+			if (recipe.requiredItem.All(ingredient => RecipeIndex.AcceptedTypes(recipe, ingredient).Sum(type => Held(bot, type)) >= ingredient.stack))
+				return true;
+		return false;
 	}
+
+	static int Held(Bot bot, int itemType) =>
+		Inventory.Count(bot.Avatar, itemType) + Building.BaseStorage.Count(bot.Faction, itemType);
 
 	const uint SiegePatienceTicks = 5 * 3600;
 	const uint SiegeRestTicks = 20 * 3600;
