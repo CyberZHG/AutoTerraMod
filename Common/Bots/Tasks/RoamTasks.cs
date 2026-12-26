@@ -268,6 +268,7 @@ public sealed class HuntTask : BotTask
 		Landmark.Dungeon => Avatar.ZoneDungeon,
 		Landmark.Underworld or Landmark.BrimstoneCrag => Bot.CenterTile.Y > Main.UnderworldLayer + Grounds.UnderworldDepth * 2 / 3,
 		Landmark.Temple => Navigation.PathFinder.InsideMaze(Bot.CenterTile),
+		Landmark.AstralInfection => World.CalamityBiomes.GetZoneAstral(Avatar) ?? Bosses.BossChallenge.InArena(Avatar, ground),
 		_ => Bosses.BossChallenge.InArena(Avatar, ground)
 	};
 
