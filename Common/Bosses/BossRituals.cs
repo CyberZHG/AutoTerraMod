@@ -482,25 +482,15 @@ public static class BossRituals
 		return StandingPillar(sharedFocus) ? Main.npc[sharedFocus] : null;
 	}
 
-	static readonly Dictionary<int, (uint at, bool ready)> pillarReadiness = new();
 	const uint PillarReadinessTicks = 600;
 
-	public static bool FightsPillars(Bot bot)
-	{
-		if (!PillarsStanding() || BossCatalog.ChallengeOf(NPCID.MoonLordCore) is not { } moonLord)
-			return false;
-		if (HasEarlierBoss(bot.Faction))
-			return false;
-		if (BossCredit.HasDefeated(bot.Faction, moonLord))
-			return true;
-		if (pillarReadiness.TryGetValue(0, out var cached) && Main.GameUpdateCount - cached.at < PillarReadinessTicks)
-			return cached.ready;
-		var everyone = BotWorldSystem.Bots.ToList();
-		bool ready = BossReadiness.Evaluate(bot.Faction, moonLord, bot, everyone).IsReady;
-		pillarReadiness[0] = (Main.GameUpdateCount, ready);
-		BotDiagnostics.Log(bot, $"pillar readiness of all {everyone.Count} bots together: {(ready ? "ready" : "not ready")}");
-		return ready;
-	}
+	public static bool FightsPillars(Bot bot) =>
+		// Standing Celestial pillars take priority over everything: the Lunar event floods the
+		// world with lethal spawns, so doing other chores or chasing an unreachable earlier boss
+		// gets bots killed. The whole faction concentrates on the towers regardless of the
+		// earlier-boss backlog or Moon Lord readiness; PillarSiege keeps its own retreat-on-low-
+		// health and rest-when-stalled safety valves.
+		PillarsStanding() && BossCatalog.ChallengeOf(NPCID.MoonLordCore) != null;
 
 	public static bool HasEarlierBoss(Factions.Faction faction) =>
 		BossCredit.NextChallengeFor(faction) is { } next && next.BossType is not (NPCID.MoonLordCore or NPCID.CultistBoss) && !BossCredit.Deferred(faction, next);
