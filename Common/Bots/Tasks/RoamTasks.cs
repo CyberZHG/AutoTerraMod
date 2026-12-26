@@ -111,10 +111,10 @@ public sealed class HuntTask : BotTask
 
 	public override void Tick()
 	{
-		if (BotDiagnostics.Enabled && Main.GameUpdateCount % 300 == 0 && Bot.Brain.Plan is GatherStep { Source: NpcSource { Ground: Landmark.AstralInfection } })
+		if (BotDiagnostics.Enabled && Main.GameUpdateCount % 300 == 0 && Bot.Brain.Plan is GatherStep { Source: NpcSource { Ground: Landmark.AstralInfection } } sootStep)
 		{
 			var kn = Systems.BotWorldSystem.KnowledgeOf(Bot.Faction);
-			BotDiagnostics.Log(Bot, $"ASTRALHUNT inBiome={InBiome(Landmark.AstralInfection)} landmark={kn.LandmarkOf(Landmark.AstralInfection)} pick={Grounds.PickSpot(kn, Landmark.AstralInfection, Bot.CenterTile)} hunt={huntingGround} botTile={Bot.CenterTile} stuck={Bot.Motor.IsStuck} stalled={Bot.Motor.IsStalled}");
+			BotDiagnostics.Log(Bot, $"ASTRALHUNT item={Lang.GetItemNameValue(sootStep.ItemType)} have={Inventory.Count(Avatar, sootStep.ItemType)} need={sootStep.Amount} inBiome={InBiome(Landmark.AstralInfection)} landmark={kn.LandmarkOf(Landmark.AstralInfection)} pick={Grounds.PickSpot(kn, Landmark.AstralInfection, Bot.CenterTile)} hunt={huntingGround} botTile={Bot.CenterTile} stuck={Bot.Motor.IsStuck} stalled={Bot.Motor.IsStalled}");
 		}
 		if (prey != null && prey.active && Engagement.IsHostileTarget(prey) && !Bot.IsIgnoring(prey))
 		{
