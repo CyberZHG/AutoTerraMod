@@ -229,6 +229,8 @@ public static class ResourceSources
 
 		foreach (var item in ContentSamples.ItemsByType.Values)
 		{
+			if (item.type == ItemID.LunarOre)
+				continue;
 			int tile = item.createTile;
 			if (tile >= 0 && Main.tileSolid[tile] && !Main.tileSolidTop[tile] && !Main.tileFrameImportant[tile] && !TileID.Sets.Grass[tile] && !IsCraftedFromMaterials(item.type))
 				Add(item.type, tile);
