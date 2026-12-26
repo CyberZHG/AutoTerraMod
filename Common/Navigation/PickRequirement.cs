@@ -13,6 +13,8 @@ public static class PickRequirement
 	{
 		if (TileLoader.GetTile(tileType) is ModTile modTile)
 			return modTile.MinPick;
+		if (tileType < 0 || tileType >= Main.tileDungeon.Length)
+			return 0;
 		if (Main.tileDungeon[tileType] && y > Main.worldSurface && (x < Main.maxTilesX * DungeonCenterStart || x > Main.maxTilesX * DungeonCenterEnd))
 			return 100;
 		return tileType switch
