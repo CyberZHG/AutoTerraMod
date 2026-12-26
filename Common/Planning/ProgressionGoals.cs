@@ -1323,11 +1323,35 @@ public sealed class RoadFirstGoal : ProgressionGoal
 
 	public static IEnumerable<World.Highway> PendingRoad(Bot bot)
 	{
-		if (Bosses.BossCredit.NextChallengeFor(bot.Faction) is not { BossType: NPCID.DukeFishron } || bot.Faction.Rally != null || Bosses.BossRituals.Shoreline(bot) is not Microsoft.Xna.Framework.Vector2 shore)
+		if (bot.Faction.Rally != null)
 			return System.Array.Empty<World.Highway>();
 		int pick = bot.Hands.BestPickaxe?.pick ?? 0;
-		return World.Highway.Toward(bot.Faction.BaseTile.X, (int)(shore.X / 16f))
+		var destinations = new HashSet<int>();
+		if (Bosses.BossCredit.NextChallengeFor(bot.Faction) is { BossType: NPCID.DukeFishron } && Bosses.BossRituals.Shoreline(bot) is Microsoft.Xna.Framework.Vector2 shore)
+			destinations.Add((int)(shore.X / 16f));
+		foreach (int material in BossPrep.Materials(bot))
+			if (GatherSiteX(bot, material) is int siteX)
+				destinations.Add(siteX);
+		return destinations
+			.SelectMany(x => World.Highway.Toward(bot.Faction.BaseTile.X, x))
+			.Distinct()
 			.Where(highway => !highway.IsComplete && !highway.BlockedAt(highway.Frontier(highway.Direction), pick));
+	}
+
+	static int? GatherSiteX(Bot bot, int material)
+	{
+		var ground = ResourceSources.For(material) switch
+		{
+			TileSource tile => tile.Ground,
+			NpcSource npc => npc.Ground,
+			ChestSource chest => chest.Ground,
+			_ => (World.Landmark?)null
+		};
+		if (ground is not World.Landmark landmark)
+			return null;
+		if (BaseStorage.Count(bot.Faction, material) > 0 || Inventory.Count(bot.Avatar, material) > 0)
+			return null;
+		return BotWorldSystem.KnowledgeOf(bot.Faction).LandmarkOf(landmark) is Microsoft.Xna.Framework.Point at ? at.X : null;
 	}
 }
 
