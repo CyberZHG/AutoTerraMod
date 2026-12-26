@@ -27,6 +27,7 @@ public sealed class BossWatch : ModSystem
 	}
 
 	const int ProgressLogTicks = 1800;
+	const int ProgressSnapshotTicks = 3 * 3600;
 	const int DespawnTimeLeft = 1;
 
 	static void LogProgressionSnapshot()
@@ -59,6 +60,8 @@ public sealed class BossWatch : ModSystem
 			LogProgressionSnapshot();
 		}
 		CountFishronRage();
+		if (Main.GameUpdateCount % ProgressSnapshotTicks == 0)
+			LogProgressionSnapshot();
 		if (Main.GameUpdateCount % ProgressLogTicks == 0)
 			LogFightProgress();
 		if (Main.GameUpdateCount % BulbCensusTicks == 0 && !Main.npc.Any(npc => npc.active && npc.boss))
