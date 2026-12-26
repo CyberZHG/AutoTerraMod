@@ -78,11 +78,14 @@ public static class BossRituals
 		}
 		if (Shops.IsSold(item))
 			return true;
-		var recipes = RecipeIndex.For(item);
-		if (recipes.Count == 0)
-			return false;
-		foreach (var recipe in recipes)
+		foreach (var recipe in RecipeIndex.For(item))
 			if (recipe.requiredItem.All(ingredient => RecipeIndex.AcceptedTypes(recipe, ingredient).Any(type => MaterialGatherable(type, new HashSet<int>(visited), depth + 1))))
+				return true;
+		foreach (var bossType in ResourceSources.BossDropsOf(item))
+			if (BossBeatable(bossType, new HashSet<int>(visited), depth))
+				return true;
+		foreach (var source in ResourceSources.ShimmerSourcesOf(item))
+			if (MaterialGatherable(source, new HashSet<int>(visited), depth + 1))
 				return true;
 		return false;
 	}
