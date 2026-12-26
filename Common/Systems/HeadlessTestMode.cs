@@ -826,6 +826,21 @@ public sealed class HeadlessTestMode : ModSystem
 			ModContent.GetInstance<AutoTerraMod>().Logger.Info($"trace {bot.Name}: task={bot.Brain.Current?.NameKey} plan={(bot.Brain.Plan is Planning.BuildBridgeStep b && b.Bridge is World.Highway h ? $"highway {h.StartX}->{h.EndX} y={h.Y} dir={h.Direction} frontier={h.Frontier(h.Direction)} work={h.WorkFrontier()}" : bot.Brain.Plan?.ToString())} {bot.Motor.Describe()}{(Main.GameUpdateCount % 600 == 0 ? $" abilities={bot.Motor.Abilities()}" : "")}");
 	}
 
+	static readonly bool seedAstral = Environment.GetEnvironmentVariable("AUTOTERRA_SEED_ASTRAL") == "1";
+	static bool astralSeeded;
+
+	static void SeedAstralWhenAsked()
+	{
+		if (!seedAstral || astralSeeded || Main.GameUpdateCount % 300 != 0)
+			return;
+		if (World.CalamityBiomes.AstralSite() is not Microsoft.Xna.Framework.Point core)
+			return;
+		foreach (var faction in BotWorldSystem.Factions)
+			BotWorldSystem.KnowledgeOf(faction).RememberLandmark(World.Landmark.AstralInfection, core);
+		astralSeeded = true;
+		Bots.BotDiagnostics.LogWorld($"headless test: seeded Astral Infection landmark at ({core.X},{core.Y}) for all factions");
+	}
+
 	public override void PostUpdateWorld()
 	{
 		if (Enabled)
@@ -840,6 +855,7 @@ public sealed class HeadlessTestMode : ModSystem
 			ImportWhenAsked();
 			ProbeObtainWhenAsked();
 			ProbeIdleSwingsWhenAsked();
+			SeedAstralWhenAsked();
 		}
 		if (Enabled && Main.netMode == NetmodeID.Server && Main.GameUpdateCount % 3600 == 0)
 		{
