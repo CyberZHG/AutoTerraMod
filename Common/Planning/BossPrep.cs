@@ -28,7 +28,11 @@ public static class BossPrep
 		if (!summonMaterials.TryGetValue(bot.FactionId, out var cached) || Main.GameUpdateCount - cached.at >= CacheTicks)
 		{
 			var items = new HashSet<int>();
-			if (Bosses.BossCredit.NextChallengeFor(bot.Faction) is { } challenge)
+			// Consider every open challenge, not just the single next one: when a later boss (e.g. Moon
+			// Lord, summoned by the Celestial Sigil) is being worked in parallel with an optional one like
+			// Empress of Light, its summon ingredients (the lunar fragments) must still count as summon
+			// material so afield summoners withdraw them from storage instead of trying to re-craft them.
+			foreach (var challenge in Bosses.BossCredit.OpenChallengesFor(bot.Faction))
 			{
 				foreach (var trigger in challenge.Triggers.OfType<Bosses.SummonItemTrigger>())
 				{
