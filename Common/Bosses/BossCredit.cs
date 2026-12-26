@@ -195,17 +195,69 @@ public sealed class BossCredit : GlobalNPC
 	public static IEnumerable<BossChallenge> OpenChallengesFor(Faction faction)
 	{
 		var open = BossCatalog.Challenges.Where(challenge => BossCatalog.AppliesToThisWorld(challenge) && !HasDefeated(faction, challenge) && challenge.IsUnlocked && !BossRituals.SummonUnobtainable(challenge)).ToList();
-		var live = open.Where(challenge => !Deferred(faction, challenge)).ToList();
+		var available = open.Where(challenge => !Deferred(faction, challenge)).ToList();
+		var live = available.Where(challenge => !StallDeferred(faction, challenge)).ToList();
+		TrackStall(faction, live.Where(BossRituals.SummonGatherable).Concat(live.Where(challenge => !BossRituals.SummonGatherable(challenge))).FirstOrDefault());
 		var ordered = live.Where(BossRituals.SummonGatherable)
 			.Concat(live.Where(challenge => !BossRituals.SummonGatherable(challenge)))
-			.Concat(open.Where(challenge => Deferred(faction, challenge)).OrderBy(challenge => challenge.NightOnly && NightComing ? 0 : 1)).ToList();
+			.Concat(open.Where(challenge => Deferred(faction, challenge) || StallDeferred(faction, challenge)).OrderBy(challenge => challenge.NightOnly && NightComing ? 0 : 1)).ToList();
 		if (ordered.Count > 1 && UnorderedEarly.Contains(ordered[0].BossType)
 			&& ordered.FirstOrDefault(challenge => UnorderedEarly.Contains(challenge.BossType) && !Deferred(faction, challenge) && CanStartNow(faction, challenge)) is { } ready && ready != ordered[0])
 		{
 			ordered.Remove(ready);
 			ordered.Insert(0, ready);
 		}
+		if (PinnedNightSummon(faction, open) is { } pinned && ordered.Remove(pinned))
+			ordered.Insert(0, pinned);
 		return ordered;
+	}
+
+	// Once a faction actually holds the summon for an achievable night boss (the Empress butterfly in a
+	// bot's pack), the summoner has committed to the ritual: travelling to the Hallow, waiting for night,
+	// catching the lacewing. The stall-retry above would otherwise float an unreachable mainline boss back
+	// to the top mid-ritual and silently retarget the summoner, so pin the held night boss while it is night.
+	static BossChallenge PinnedNightSummon(Faction faction, List<BossChallenge> open) =>
+		NightComing ? open.FirstOrDefault(challenge => challenge.NightOnly && HoldsNightSummon(faction, challenge)) : null;
+
+	static bool HoldsNightSummon(Faction faction, BossChallenge challenge)
+	{
+		if (SummonOnHand(faction, challenge))
+			return true;
+		if (!challenge.Triggers.OfType<LacewingTrigger>().Any())
+			return false;
+		return Building.BaseStorage.Count(faction, ItemID.EmpressButterfly) > 0
+			|| Systems.BotWorldSystem.Bots.Any(bot => bot.FactionId == faction.Id && bot.IsAlive && Bots.Inventory.Count(bot.Avatar, ItemID.EmpressButterfly) > 0);
+	}
+
+	// A faction cannot defeat every boss in catalog order: some need a gather site or summon tower
+	// that stands across terrain the faction cannot yet cross. Rather than let the summoner grind the
+	// same unreachable boss forever while a reachable one waits behind it, set a boss aside once it has
+	// been the top target for a long stretch without falling, then let it back in to retry. The night
+	// ordering above then floats an achievable night boss (the Empress) up when the mainline is stuck.
+	const uint StallDeferTicks = 4 * 3600;
+	const uint StallRetryTicks = 20 * 3600;
+	static readonly Dictionary<int, int> stallTop = new();
+	static readonly Dictionary<(int, int), uint> stallFrom = new();
+
+	static void TrackStall(Faction faction, BossChallenge top)
+	{
+		int boss = top?.BossType ?? 0;
+		if (!stallTop.TryGetValue(faction.Id, out int current) || current != boss)
+		{
+			stallTop[faction.Id] = boss;
+			if (boss != 0)
+				stallFrom[(faction.Id, boss)] = Main.GameUpdateCount;
+		}
+		else if (boss != 0 && stallFrom.TryGetValue((faction.Id, boss), out uint from) && Main.GameUpdateCount - from >= StallDeferTicks + StallRetryTicks)
+			stallFrom[(faction.Id, boss)] = Main.GameUpdateCount;
+	}
+
+	static bool StallDeferred(Faction faction, BossChallenge challenge)
+	{
+		if (!stallFrom.TryGetValue((faction.Id, challenge.BossType), out uint from))
+			return false;
+		uint elapsed = Main.GameUpdateCount - from;
+		return elapsed >= StallDeferTicks && elapsed < StallDeferTicks + StallRetryTicks;
 	}
 
 	static readonly HashSet<int> UnorderedEarly = new() { NPCID.KingSlime, NPCID.EyeofCthulhu, NPCID.EaterofWorldsHead, NPCID.BrainofCthulhu, NPCID.SkeletronHead };
