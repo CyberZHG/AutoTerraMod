@@ -76,8 +76,9 @@ public static class WorldScan
 			{
 				if (landmark == Landmark.AstralInfection)
 				{
-					if (knowledge.LandmarkOf(landmark) == null && CalamityBiomes.AstralSite() is Point astralCore)
-						knowledge.RememberLandmark(landmark, astralCore);
+					if (CalamityBiomes.AstralSite() is Point astralCore
+						&& (knowledge.LandmarkOf(landmark) is not Point known || !CalamityBiomes.AstralTilesNear(known)))
+						knowledge.RememberLandmark(landmark, astralCore, overwrite: true);
 				}
 				else
 					knowledge.RememberLandmark(landmark, new Point(x, y));

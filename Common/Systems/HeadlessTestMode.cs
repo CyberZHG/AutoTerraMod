@@ -836,7 +836,7 @@ public sealed class HeadlessTestMode : ModSystem
 		if (World.CalamityBiomes.AstralSite() is not Microsoft.Xna.Framework.Point core)
 			return;
 		foreach (var faction in BotWorldSystem.Factions)
-			BotWorldSystem.KnowledgeOf(faction).RememberLandmark(World.Landmark.AstralInfection, core);
+			BotWorldSystem.KnowledgeOf(faction).RememberLandmark(World.Landmark.AstralInfection, core, overwrite: true);
 		astralSeeded = true;
 		Bots.BotDiagnostics.LogWorld($"headless test: seeded Astral Infection landmark at ({core.X},{core.Y}) for all factions");
 	}

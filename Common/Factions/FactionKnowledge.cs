@@ -51,10 +51,12 @@ public sealed class FactionKnowledge
 		return false;
 	}
 
-	public void RememberLandmark(Landmark landmark, Point tile)
+	public void RememberLandmark(Landmark landmark, Point tile, bool overwrite = false)
 	{
 		if (landmarks.TryAdd(landmark, tile) && landmark == Landmark.Temple)
 			global::AutoTerraMod.Common.Bots.BotDiagnostics.LogWorld($"recorded Temple landmark at {tile.X},{tile.Y}");
+		else if (overwrite)
+			landmarks[landmark] = tile;
 		if (landmark == Landmark.Ocean && OnOtherHalf(landmarks[landmark], tile))
 			return;
 		landmarkSpans[landmark] = landmarkSpans.TryGetValue(landmark, out var span)
