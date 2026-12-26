@@ -39,15 +39,18 @@ public static class Equipment
 			GearKind.Head => item.headSlot >= 0 && !item.vanity ? item.defense : 0,
 			GearKind.Body => item.bodySlot >= 0 && !item.vanity ? item.defense : 0,
 			GearKind.Legs => item.legSlot >= 0 && !item.vanity ? item.defense : 0,
-			GearKind.MeleeWeapon => BotHands.StyleOf(item) == CombatStyle.Melee && !BotHands.IsProjectileWeapon(item) && item.pick == 0 && item.axe == 0 ? item.damage : 0,
-			GearKind.RangedWeapon => BotHands.IsRangedWeapon(item) ? item.damage : 0,
-			GearKind.MagicWeapon => BotHands.IsMagicWeapon(item) ? item.damage : 0,
+			GearKind.MeleeWeapon => BotHands.StyleOf(item) == CombatStyle.Melee && !BotHands.IsProjectileWeapon(item) && item.pick == 0 && item.axe == 0 ? WeaponPower(item) : 0,
+			GearKind.RangedWeapon => BotHands.IsRangedWeapon(item) ? WeaponPower(item) : 0,
+			GearKind.MagicWeapon => BotHands.IsMagicWeapon(item) ? WeaponPower(item) : 0,
 			GearKind.SummonWeapon => BotHands.IsSummonWeapon(item) ? item.damage : 0,
-			GearKind.RogueWeapon => BotHands.StyleOf(item) == CombatStyle.Rogue ? item.damage : 0,
+			GearKind.RogueWeapon => BotHands.StyleOf(item) == CombatStyle.Rogue ? WeaponPower(item) : 0,
 			GearKind.Hook => item.shoot > ProjectileID.None && item.shoot < Main.projHook.Length && Main.projHook[item.shoot] ? (int)BotGrapple.RangeOf(item.shoot) : 0,
 			_ => 0
 		};
 	}
+
+	static int WeaponPower(Item item) =>
+		item.useAnimation > 0 ? System.Math.Max(1, (int)(item.damage * 60f / item.useAnimation)) : item.damage;
 
 	public static int SamplePower(int itemType, GearKind kind) =>
 		ContentSamples.ItemsByType.TryGetValue(itemType, out var sample) ? PowerOf(sample, kind) : 0;
