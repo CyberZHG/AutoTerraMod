@@ -1081,6 +1081,11 @@ public sealed class ScoutTask : BotTask
 		}
 		if (step.Landmark == Landmark.AstralInfection && knowledge.LandmarkOf(Landmark.AstralInfection) == null)
 		{
+			if (CalamityBiomes.AstralSite() is Point astralSite)
+			{
+				knowledge.RememberLandmark(Landmark.AstralInfection, astralSite);
+				return new Vector2(astralSite.X * 16f, (TileQuery.SurfaceY(astralSite.X) - 2) * 16f);
+			}
 			int astralDir = Main.dungeonX > Main.maxTilesX / 2 ? 1 : -1;
 			if (astralDir < 0 && here.X <= WorldEdgeMargin + SurfaceLeg)
 				astralDir = 1;

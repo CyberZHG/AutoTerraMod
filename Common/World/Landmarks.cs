@@ -167,6 +167,59 @@ public static class CalamityBiomes
 		return false;
 	}
 
+	static Microsoft.Xna.Framework.Point? astralSite;
+	static uint astralSiteTick;
+
+	const int AstralCell = 40;
+
+	public static Microsoft.Xna.Framework.Point? AstralSite()
+	{
+		if (astralSite.HasValue)
+			return astralSite;
+		if (astralSiteTick != 0 && Main.GameUpdateCount - astralSiteTick < 1800)
+			return null;
+		astralSiteTick = Main.GameUpdateCount == 0 ? 1 : Main.GameUpdateCount;
+		var counts = new System.Collections.Generic.Dictionary<(int, int), int>();
+		for (int x = 10; x < Main.maxTilesX - 10; x += 3)
+			for (int y = 10; y < Main.maxTilesY - 10; y += 3)
+			{
+				var tile = Main.tile[x, y];
+				if (tile.HasTile && TileLandmarks.TryGetValue(tile.TileType, out var land) && land == Landmark.AstralInfection)
+				{
+					var key = (x / AstralCell, y / AstralCell);
+					counts[key] = counts.TryGetValue(key, out int c) ? c + 1 : 1;
+				}
+			}
+		if (counts.Count == 0)
+			return null;
+		var peak = (0, 0);
+		int peakCount = -1;
+		foreach (var entry in counts)
+			if (entry.Value > peakCount)
+			{
+				peakCount = entry.Value;
+				peak = entry.Key;
+			}
+		long sumX = 0, sumY = 0;
+		int tiles = 0;
+		int cx0 = (peak.Item1 - 1) * AstralCell, cx1 = (peak.Item1 + 2) * AstralCell;
+		int cy0 = (peak.Item2 - 1) * AstralCell, cy1 = (peak.Item2 + 2) * AstralCell;
+		for (int x = System.Math.Max(10, cx0); x < System.Math.Min(Main.maxTilesX - 10, cx1); x += 2)
+			for (int y = System.Math.Max(10, cy0); y < System.Math.Min(Main.maxTilesY - 10, cy1); y += 2)
+			{
+				var tile = Main.tile[x, y];
+				if (tile.HasTile && TileLandmarks.TryGetValue(tile.TileType, out var land) && land == Landmark.AstralInfection)
+				{
+					sumX += x;
+					sumY += y;
+					tiles++;
+				}
+			}
+		if (tiles > 0)
+			astralSite = new Microsoft.Xna.Framework.Point((int)(sumX / tiles), (int)(sumY / tiles));
+		return astralSite;
+	}
+
 	public static bool AstralTilesNear(Microsoft.Xna.Framework.Point center, int radius = 70)
 	{
 		int count = 0;
@@ -273,6 +326,8 @@ public static class CalamityBiomes
 		ChestItems.Clear();
 		astralTilesSeen = false;
 		astralScanTick = 0;
+		astralSite = null;
+		astralSiteTick = 0;
 		sulphurSide = 0;
 		sulphurSideScanned = false;
 		vanillaOceanColumn = 0;

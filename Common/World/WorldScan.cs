@@ -73,7 +73,15 @@ public static class WorldScan
 			if (tileType == TileID.DemonAltar)
 				SharedAltar.Claim(x, y);
 			if (Landmarks.Classify(x, y, tileType) is Landmark landmark)
-				knowledge.RememberLandmark(landmark, new Point(x, y));
+			{
+				if (landmark == Landmark.AstralInfection)
+				{
+					if (knowledge.LandmarkOf(landmark) == null && CalamityBiomes.AstralSite() is Point astralCore)
+						knowledge.RememberLandmark(landmark, astralCore);
+				}
+				else
+					knowledge.RememberLandmark(landmark, new Point(x, y));
+			}
 		});
 	}
 
