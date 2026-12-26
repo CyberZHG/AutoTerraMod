@@ -262,6 +262,7 @@ public sealed class SummonTask : BotTask
 		{
 			faction.RallyAssembled = true;
 			faction.Rally = (GatherPoint, Main.GameUpdateCount + RallyTicks);
+			ChooseRallyRoute(faction, step.Place);
 			return true;
 		}
 		if (Vector2.Distance(step.Place, faction.BaseCenter) > DistantArenaReach)
@@ -305,9 +306,15 @@ public sealed class SummonTask : BotTask
 	{
 		faction.RallyRoute = null;
 		faction.RallyShaft = null;
-		if (step.Trigger is PillarsTrigger || Vector2.Distance(place, faction.BaseCenter) < RouteWorthTiles * 16f)
+		if (Vector2.Distance(place, faction.BaseCenter) < RouteWorthTiles * 16f)
 			return;
-		if (System.Math.Abs(place.X - faction.BaseCenter.X) > MaxRouteSpanTiles * 16f || PylonTravel.Serves(faction.BaseCenter, place, RouteWorthTiles * 16f))
+		// Celestial pillars can stand a world away across chasms the faction cannot cross on foot.
+		// Unlike a one-off boss summon, the lunar event lasts, so pillars always build the shared
+		// highway chain to the tower (span cap waived: only its gaps get laid, not a fresh road)
+		// instead of rallying bots straight into those gaps, where they fall and die. A pylon near
+		// the tower still short-circuits to travelling straight there.
+		bool pillars = step.Trigger is PillarsTrigger;
+		if ((!pillars && System.Math.Abs(place.X - faction.BaseCenter.X) > MaxRouteSpanTiles * 16f) || PylonTravel.Serves(faction.BaseCenter, place, RouteWorthTiles * 16f))
 		{
 			BotDiagnostics.Log(Bot, $"rally route to {place.ToTileCoordinates()}: heading straight there, too far to build a route or served by a pylon");
 			return;
@@ -315,7 +322,7 @@ public sealed class SummonTask : BotTask
 		var goal = place.ToTileCoordinates();
 		bool underground = goal.Y > Main.worldSurface + UndergroundRallyDepth;
 		bool shaftReaches = underground && faction.Hellevator is { } own && own.FirstImpassableRow() > goal.Y + 1 && TunnelDiggable(faction, own.RopeX, goal);
-		int choice = underground ? (shaftReaches ? 1 + Main.rand.Next(2) : 1) : Main.rand.Next(2);
+		int choice = pillars ? 1 : (underground ? (shaftReaches ? 1 + Main.rand.Next(2) : 1) : Main.rand.Next(2));
 		var route = new System.Collections.Generic.List<Highway>();
 		Hellevator shaft = null;
 		string strategy;
