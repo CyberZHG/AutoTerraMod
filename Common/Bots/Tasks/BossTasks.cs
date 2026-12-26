@@ -1634,7 +1634,7 @@ public sealed class BuildBridgeTask : BotTask
 
 	static bool Obstructed(World.ICorridor bridge, int x)
 	{
-		if (TileQuery.HasTile(new Point(x, bridge.FeetRow(x) + 1)) && !bridge.IsDeck(x))
+		if (TileQuery.HasTile(new Point(x, bridge.FeetRow(x) + 1)) && !bridge.IsDeck(x) && !TileQuery.IsPlatform(x, bridge.FeetRow(x) + 1))
 			return true;
 		for (int y = bridge.FeetRow(x) - bridge.Headroom + 1; y <= bridge.FeetRow(x); y++)
 		{
