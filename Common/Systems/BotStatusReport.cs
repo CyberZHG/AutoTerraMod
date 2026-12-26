@@ -64,7 +64,7 @@ public sealed class BotStatusReport : ModSystem
 		var shaft = faction.Hellevator;
 		string shaftText = shaft == null ? "" : $"\n    hellevator x={shaft.X}: dug to {shaft.FirstImpassableRow()} (tidy to {shaft.FirstUnfinishedRow()}) of {Main.UnderworldLayer}, rope missing at {Bots.Tasks.RopeColumnTask.MissingRow(shaft.RopeX, shaft.RopeTop, shaft.RopeBottom())?.ToString() ?? "none"}";
 		foreach (var highway in World.Highway.For(faction))
-			shaftText += $"\n    highway {(highway.Direction > 0 ? "east" : "west")} y={highway.Y} {highway.StartX}->{highway.EndX}: frontier {highway.Frontier(highway.Direction)}{(highway.BlockReason is string reason ? " blocked by " + reason : "")}, link row missing {highway.MissingLinkRow()?.ToString() ?? "none"}";
+			shaftText += $"\n    highway {(highway.Direction > 0 ? "east" : "west")} y={highway.Y} {highway.StartX}->{highway.EndX}: frontier {highway.Frontier(highway.Direction)}{(highway.BlockReason is string reason ? " blocked by " + reason : "")}, complete={highway.IsComplete} linkX={highway.LinkX?.ToString() ?? "-"} linkY={highway.LinkY?.ToString() ?? "-"} linkRows={(highway.LinkRows is var (lt, lb) ? $"{lt}..{lb}" : "null")} link row missing {highway.MissingLinkRow()?.ToString() ?? "none"}";
 		if (World.SkyArena.Wanted && World.SkyArena.For(faction) is { } arena)
 			shaftText += $"\n    sky arena x={arena.CenterX} deck={arena.DeckRow}: rope missing at {Bots.Tasks.RopeColumnTask.MissingRow(arena.CenterX, arena.DeckRow, arena.Surface - 1)?.ToString() ?? "none"}, next gap {arena.NextGap()?.ToString() ?? "none"}, usable={arena.Usable}";
 		var bridge = faction.Hellbridge;
