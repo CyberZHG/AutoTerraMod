@@ -197,13 +197,15 @@ public sealed class BossCredit : GlobalNPC
 		var open = BossCatalog.Challenges.Where(challenge => BossCatalog.AppliesToThisWorld(challenge) && !HasDefeated(faction, challenge) && challenge.IsUnlocked && !BossRituals.SummonUnobtainable(challenge)).ToList();
 		var available = open.Where(challenge => !Deferred(faction, challenge)).ToList();
 		var live = available.Where(challenge => !StallDeferred(faction, challenge)).ToList();
-		var mainline = live.Where(challenge => !IsOptional(challenge)).ToList();
-		var optional = live.Where(IsOptional).ToList();
-		TrackStall(faction, mainline.Where(BossRituals.SummonGatherable).Concat(mainline.Where(challenge => !BossRituals.SummonGatherable(challenge))).Concat(optional).FirstOrDefault());
+		var mainline = live.Where(challenge => !IsOptional(challenge) && !BossRituals.SummonUnlockedPast(challenge)).ToList();
+		var optional = live.Where(challenge => IsOptional(challenge) && !BossRituals.SummonUnlockedPast(challenge)).ToList();
+		var blocked = live.Where(BossRituals.SummonUnlockedPast).ToList();
+		TrackStall(faction, mainline.Where(BossRituals.SummonGatherable).Concat(mainline.Where(challenge => !BossRituals.SummonGatherable(challenge))).Concat(optional).Concat(blocked).FirstOrDefault());
 		var ordered = mainline.Where(BossRituals.SummonGatherable)
 			.Concat(mainline.Where(challenge => !BossRituals.SummonGatherable(challenge)))
 			.Concat(optional.Where(BossRituals.SummonGatherable))
 			.Concat(optional.Where(challenge => !BossRituals.SummonGatherable(challenge)))
+			.Concat(blocked)
 			.Concat(open.Where(challenge => Deferred(faction, challenge) || StallDeferred(faction, challenge)).OrderBy(challenge => challenge.NightOnly && NightComing ? 0 : 1)).ToList();
 		if (ordered.Count > 1 && UnorderedEarly.Contains(ordered[0].BossType)
 			&& ordered.FirstOrDefault(challenge => UnorderedEarly.Contains(challenge.BossType) && !Deferred(faction, challenge) && CanStartNow(faction, challenge)) is { } ready && ready != ordered[0])

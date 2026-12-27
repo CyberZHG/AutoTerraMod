@@ -507,7 +507,7 @@ public sealed class ModBosses : ModSystem
 				new BossTrigger[] { new SummonItemTrigger(boss.summon) }, unlocked);
 			BossCatalog.AddModChallenge(challenge, anchor);
 			var downed = boss.downed;
-			previous = () => downed() || BossRituals.SummonUnobtainable(challenge);
+			previous = () => downed() || BossRituals.SummonUnobtainable(challenge) || BossRituals.SummonUnlockedPast(challenge);
 			ModBossCount++;
 		}
 		BotDiagnostics.LogWorld($"added {ModBossCount} modded bosses from BossChecklist (Calamity={CalamityLoaded}): "
