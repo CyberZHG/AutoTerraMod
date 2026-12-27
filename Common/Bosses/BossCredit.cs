@@ -211,9 +211,27 @@ public sealed class BossCredit : GlobalNPC
 			ordered.Remove(ready);
 			ordered.Insert(0, ready);
 		}
+		if (WorldFrontier(faction, live) is { } frontier && ordered.Remove(frontier))
+			ordered.Insert(0, frontier);
 		if (PinnedNightSummon(faction, open) is { } pinned && ordered.Remove(pinned))
 			ordered.Insert(0, pinned);
 		return ordered;
+	}
+
+	// The goal is a world where every boss is beaten, and a boss unlocks at world level (its predecessor's
+	// world-downed flag in ModBosses), so the first world-undefeated unlocked boss - the world frontier -
+	// is legally summonable by ANY faction that has reached it, not only whichever faction's personal chain
+	// happens to be longest. Float that frontier boss to the top for a faction that can start it now, so the
+	// factions collectively push the frontier forward instead of each grinding its own lower backlog forever.
+	// Readiness still gates the attempt (CanStartNow), so an under-geared faction falls back to its backlog -
+	// and the gear that backlog drops - until it can actually win the frontier fight.
+	static BossChallenge WorldFrontier(Faction faction, List<BossChallenge> live)
+	{
+		var frontier = BossCatalog.Challenges.FirstOrDefault(challenge =>
+			BossCatalog.AppliesToThisWorld(challenge) && !challenge.IsDefeated() && challenge.IsUnlocked && !IsOptional(challenge));
+		return frontier != null && live.Contains(frontier) && BossRituals.SummonGatherable(frontier) && CanStartNow(faction, frontier)
+			? frontier
+			: null;
 	}
 
 	// Once a faction actually holds the summon for an achievable night boss (the Empress butterfly in a
