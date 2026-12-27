@@ -53,6 +53,42 @@ public static class BossRituals
 		return true;
 	}
 
+	public static string GatherGap(BossChallenge challenge)
+	{
+		var parts = new List<string>();
+		foreach (var trigger in challenge.Triggers)
+		{
+			int item = trigger switch
+			{
+				SummonItemTrigger summon => summon.Item,
+				BaitTrigger bait => bait.Bait,
+				_ => 0
+			};
+			if (item <= 0)
+				continue;
+			bool ok = MaterialGatherable(item, new HashSet<int>(), 0);
+			parts.Add(ok ? $"{Lang.GetItemNameValue(item)}=ok" : $"{Lang.GetItemNameValue(item)}=BLOCKED:{BlockingLeaf(item, new HashSet<int>(), 0)}");
+		}
+		return parts.Count > 0 ? string.Join(", ", parts) : "(no summon item)";
+	}
+
+	static string BlockingLeaf(int item, HashSet<int> visited, int depth)
+	{
+		if (item <= 0 || depth > 8 || !visited.Add(item) || GatherableNow(item, visited, depth))
+			return "";
+		foreach (var recipe in RecipeIndex.For(item))
+			foreach (var ingredient in recipe.requiredItem)
+			{
+				var types = RecipeIndex.AcceptedTypes(recipe, ingredient).ToList();
+				if (types.Count > 0 && !types.Any(type => MaterialGatherable(type, new HashSet<int>(visited), depth + 1)))
+				{
+					string deeper = BlockingLeaf(types[0], new HashSet<int>(visited), depth + 1);
+					return deeper != "" ? deeper : Lang.GetItemNameValue(types[0]);
+				}
+			}
+		return Lang.GetItemNameValue(item);
+	}
+
 	static bool MaterialGatherable(int item, HashSet<int> visited, int depth)
 	{
 		if (item <= 0 || depth > 8 || !visited.Add(item))

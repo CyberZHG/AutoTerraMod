@@ -49,6 +49,8 @@ public sealed class BossWatch : ModSystem
 			var nextCalamity = BossCredit.OpenChallengesFor(faction).FirstOrDefault(c => c.BossType >= Terraria.ID.NPCID.Count);
 			BotDiagnostics.LogWorld($"PROGRESS faction {faction.Name}: vanilla {vd}/{vanilla.Count} modded {md}/{modded.Count} next={next?.Name ?? "DONE"} nextCalamity={nextCalamity?.Name ?? "DONE"}");
 		}
+		foreach (var c in modded.Where(c => !c.IsDefeated() && !BossRituals.SummonGatherable(c)))
+			BotDiagnostics.LogWorld($"GATHERGAP {c.Name}: {BossRituals.GatherGap(c)}");
 	}
 
 	public override void PostUpdateNPCs()
