@@ -416,7 +416,9 @@ public static class BossRituals
 		{
 			if (!BugNets.Any(net => Inventory.Count(bot.Avatar, net) > 0))
 				return ProgressionPlanner.ObtainAny(bot, BugNets);
-			return LacewingsFlying ? ProgressionPlanner.Obtain(bot, ItemID.EmpressButterfly, 1) : PlanStep.Idle;
+			return LacewingsFlying ? ProgressionPlanner.Obtain(bot, ItemID.EmpressButterfly, 1)
+				: bot.Avatar.ZoneHallow ? PlanStep.Idle
+				: new ScoutStep(Landmark.Hallow, false);
 		}
 		var knowledge = BotWorldSystem.KnowledgeOf(bot.Faction);
 		return (Grounds.QuietSurfaceSpot(knowledge, Landmark.Hallow, bot.Faction.BaseTile) ?? Grounds.ArenaSpot(knowledge, Landmark.Hallow, bot.Faction.BaseTile)) is Vector2 place
