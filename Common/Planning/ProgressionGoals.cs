@@ -663,7 +663,7 @@ public sealed class BossGoal : ProgressionGoal
 		if (lastStallLog.TryGetValue(challenge.BossType, out uint loggedAt) && Terraria.Main.GameUpdateCount - loggedAt < ReadinessLogIntervalTicks)
 			return;
 		lastStallLog[challenge.BossType] = Terraria.Main.GameUpdateCount;
-		BotDiagnostics.Log(bot, $"boss {challenge.Name} ready but not started: {string.Join(", ", outcomes)}");
+		BotDiagnostics.Log(bot, $"boss {challenge.Name} ready but not started: {string.Join(", ", outcomes)} | gap: {Bosses.BossRituals.GatherGap(challenge)}");
 	}
 
 	void LogReadiness(Bot bot, Bosses.BossChallenge challenge, Bosses.ReadinessReport report)
