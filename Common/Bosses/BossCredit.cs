@@ -199,7 +199,8 @@ public sealed class BossCredit : GlobalNPC
 		var live = available.Where(challenge => !StallDeferred(faction, challenge)).ToList();
 		var mainline = live.Where(challenge => !IsOptional(challenge)).ToList();
 		var optional = live.Where(IsOptional).ToList();
-		TrackStall(faction, mainline.Where(BossRituals.SummonGatherable).Concat(mainline.Where(challenge => !BossRituals.SummonGatherable(challenge))).Concat(optional).FirstOrDefault());
+		var frontier = WorldFrontier(faction, live);
+		TrackStall(faction, frontier ?? mainline.Where(BossRituals.SummonGatherable).Concat(mainline.Where(challenge => !BossRituals.SummonGatherable(challenge))).Concat(optional).FirstOrDefault());
 		var ordered = mainline.Where(BossRituals.SummonGatherable)
 			.Concat(mainline.Where(challenge => !BossRituals.SummonGatherable(challenge)))
 			.Concat(optional.Where(BossRituals.SummonGatherable))
@@ -211,7 +212,7 @@ public sealed class BossCredit : GlobalNPC
 			ordered.Remove(ready);
 			ordered.Insert(0, ready);
 		}
-		if (WorldFrontier(faction, live) is { } frontier && ordered.Remove(frontier))
+		if (frontier != null && ordered.Remove(frontier))
 			ordered.Insert(0, frontier);
 		if (PinnedNightSummon(faction, open) is { } pinned && ordered.Remove(pinned))
 			ordered.Insert(0, pinned);
