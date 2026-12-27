@@ -106,7 +106,42 @@ public sealed class HuntTask : BotTask
 			huntingGround = new Vector2((ladder.X + 1) * 16f, (ladder.TopRung - 1) * 16f);
 		}
 		else if (huntingGround == null && Bot.Brain.Plan is GatherStep { Source: NpcSource { Ground: Landmark ground } source } && (source.Underground || !InBiome(ground)))
-			huntingGround = source.Underground ? Grounds.PickUndergroundSpot(knowledge, ground) : Grounds.PickSpot(knowledge, ground, Bot.CenterTile);
+			huntingGround = HuntSpot(ground, source);
+	}
+
+	Vector2? HuntSpot(Landmark ground, NpcSource source)
+	{
+		var knowledge = Systems.BotWorldSystem.KnowledgeOf(Bot.Faction);
+		if (!source.Underground && !InBiome(ground) && RoadSpotInto(ground) is Vector2 viaRoad)
+			return viaRoad;
+		return source.Underground ? Grounds.PickUndergroundSpot(knowledge, ground) : Grounds.PickSpot(knowledge, ground, Bot.CenterTile);
+	}
+
+	Vector2? RoadSpotInto(Landmark ground)
+	{
+		if (ground != Landmark.AstralInfection)
+			return null;
+		var knowledge = Systems.BotWorldSystem.KnowledgeOf(Bot.Faction);
+		if (knowledge.LandmarkOf(ground) is not Point anchor || knowledge.SpanOf(ground) is not var (minX, maxX))
+			return null;
+		Vector2? best = null;
+		int bestDist = int.MaxValue;
+		foreach (var highway in Highway.Toward(Bot.CenterTile.X, anchor.X))
+		{
+			if (highway.BuiltSpan is not var (low, high))
+				continue;
+			int lo = System.Math.Max(low, minX), hi = System.Math.Min(high, maxX);
+			if (lo > hi)
+				continue;
+			int x = Utils.Clamp(anchor.X, lo, hi);
+			int dist = System.Math.Abs(x - anchor.X);
+			if (dist < bestDist)
+			{
+				bestDist = dist;
+				best = new Vector2(x * 16f + 8f, highway.Y * 16f);
+			}
+		}
+		return best;
 	}
 
 	public override void Tick()
@@ -151,7 +186,7 @@ public sealed class HuntTask : BotTask
 			return;
 		}
 		if (Bot.Brain.Plan is GatherStep { Source: NpcSource { Ground: Landmark home, Underground: false } } && !InBiome(home)
-			&& Grounds.PickSpot(Systems.BotWorldSystem.KnowledgeOf(Bot.Faction), home, Bot.CenterTile) is Vector2 spot)
+			&& (RoadSpotInto(home) ?? Grounds.PickSpot(Systems.BotWorldSystem.KnowledgeOf(Bot.Faction), home, Bot.CenterTile)) is Vector2 spot)
 		{
 			huntingGround = spot;
 			wanderTarget = null;
