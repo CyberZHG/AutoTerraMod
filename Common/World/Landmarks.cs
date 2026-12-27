@@ -346,7 +346,8 @@ public static class CalamityBiomes
 			("CryonicOre", Landmark.Snow),
 			("PerennialOre", Landmark.Hallow),
 			("StarblightSoot", Landmark.AstralInfection),
-			("TitanHeart", Landmark.AstralInfection)
+			("TitanHeart", Landmark.AstralInfection),
+			("ScoriaOre", Landmark.SulphurousSea)
 		};
 		foreach (var (name, land) in wanted)
 		{
