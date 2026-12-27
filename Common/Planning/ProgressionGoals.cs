@@ -623,7 +623,6 @@ public sealed class BossGoal : ProgressionGoal
 				continue;
 			}
 			var outcomes = new List<string>();
-			bool summonBlocked = false;
 			foreach (var trigger in Bosses.BossRituals.InPreferredOrder(bot, challenge))
 			{
 				var step = Bosses.BossRituals.Plan(bot, challenge, trigger);
@@ -631,13 +630,9 @@ public sealed class BossGoal : ProgressionGoal
 					return pillar;
 				if (step is not BlockedStep and not IdleStep)
 					return step;
-				if (step is BlockedStep && trigger is Bosses.SummonItemTrigger or Bosses.BaitTrigger)
-					summonBlocked = true;
 				outcomes.Add($"{trigger.GetType().Name}={(step is IdleStep ? "idle" : "blocked")}");
 				waiting |= step is IdleStep;
 			}
-			if (summonBlocked)
-				Bosses.BossRituals.NoteSummonBlocked(challenge.BossType);
 			LogStalled(bot, challenge, outcomes);
 		}
 		if (preparation != null && GearRefight.AppliesTo(bot) && !GearRefight.IsMet(bot) && GearRefight.Plan(bot) is not (BlockedStep or IdleStep))

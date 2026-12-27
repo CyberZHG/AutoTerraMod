@@ -25,39 +25,11 @@ public static class BossRituals
 	static readonly Dictionary<int, bool> unobtainableItem = new();
 	static readonly Dictionary<int, bool> ungatherableItem = new();
 
-	static readonly Dictionary<int, uint> summonBlockedSince = new();
-	static readonly Dictionary<int, uint> summonBlockedSeen = new();
-	const uint SummonBlockedForgetTicks = 3 * 3600;
-	const uint SummonUnlockTicks = 4 * 3600;
-
 	public static void ForgetUnobtainable()
 	{
 		unobtainableItem.Clear();
 		ungatherableItem.Clear();
-		summonBlockedSince.Clear();
-		summonBlockedSeen.Clear();
 	}
-
-	// A boss can be ready and unlocked yet have its summon material exist in the world but be unreachable in
-	// practice (e.g. Dragonfolly's Exotic Pheromones need Scoria Ore the bots cannot mine in the deep Abyss).
-	// SummonGatherable stays true (a source exists) and SummonUnobtainable stays false (it is not sourceless),
-	// so the boss is neither skipped nor achievable and factions grind it forever. Track how long a boss's
-	// summon has stayed blocked; once it is sustained, treat the boss as "unlock-past": its catalog successors
-	// unlock and it drops to the back of the open set, so factions pursue reachable later bosses. The boss is
-	// NEVER removed from the open set, so it is still retried and beaten once its material becomes reachable,
-	// and attempts on the unlocked successors stay gated by readiness - so this reorders and unblocks around a
-	// stuck boss without ever permanently skipping one. The clock freezes once the boss is deprioritized and
-	// stops being planned, so the unlock latches rather than oscillating.
-	public static void NoteSummonBlocked(int bossType)
-	{
-		uint now = Main.GameUpdateCount;
-		if (!summonBlockedSeen.TryGetValue(bossType, out uint seen) || now - seen > SummonBlockedForgetTicks)
-			summonBlockedSince[bossType] = now;
-		summonBlockedSeen[bossType] = now;
-	}
-
-	public static bool SummonUnlockedPast(BossChallenge challenge) =>
-		summonBlockedSince.TryGetValue(challenge.BossType, out uint since) && Main.GameUpdateCount - since >= SummonUnlockTicks;
 
 	public static bool SummonUnobtainable(BossChallenge challenge)
 	{
