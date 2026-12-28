@@ -1332,26 +1332,41 @@ public sealed class RoadFirstGoal : ProgressionGoal
 		foreach (int material in BossPrep.Materials(bot))
 			if (GatherSiteX(bot, material) is int siteX)
 				destinations.Add(siteX);
+		foreach (var member in BotWorldSystem.Bots)
+			if (member.FactionId == bot.FactionId && member.IsAlive && BossGoal.IsSummoner(member)
+				&& member.Brain.Plan is GatherStep g && GroundOf(g.Source) is World.Landmark land
+				&& SiteXForLandmark(bot, land) is int summonerSiteX)
+				destinations.Add(summonerSiteX);
 		return destinations
 			.SelectMany(x => World.Highway.Toward(bot.Faction.BaseTile.X, x))
 			.Distinct()
 			.Where(highway => !highway.IsComplete && !highway.BlockedAt(highway.Frontier(highway.Direction), pick));
 	}
 
+	static World.Landmark? GroundOf(ResourceSource source) => source switch
+	{
+		TileSource tile => tile.Ground,
+		NpcSource npc => npc.Ground,
+		ChestSource chest => chest.Ground,
+		_ => null
+	};
+
+	static int? SiteXForLandmark(Bot bot, World.Landmark landmark)
+	{
+		if (BotWorldSystem.KnowledgeOf(bot.Faction).LandmarkOf(landmark) is Microsoft.Xna.Framework.Point at)
+			return at.X;
+		if (landmark == World.Landmark.SulphurousSea && World.CalamityBiomes.SulphurousPresent && World.CalamityBiomes.SulphurousSeaColumn() is int sea && sea != 0)
+			return sea;
+		return null;
+	}
+
 	static int? GatherSiteX(Bot bot, int material)
 	{
-		var ground = ResourceSources.For(material) switch
-		{
-			TileSource tile => tile.Ground,
-			NpcSource npc => npc.Ground,
-			ChestSource chest => chest.Ground,
-			_ => (World.Landmark?)null
-		};
-		if (ground is not World.Landmark landmark)
+		if (GroundOf(ResourceSources.For(material)) is not World.Landmark landmark)
 			return null;
 		if (BaseStorage.Count(bot.Faction, material) > 0 || Inventory.Count(bot.Avatar, material) > 0)
 			return null;
-		return BotWorldSystem.KnowledgeOf(bot.Faction).LandmarkOf(landmark) is Microsoft.Xna.Framework.Point at ? at.X : null;
+		return SiteXForLandmark(bot, landmark);
 	}
 }
 

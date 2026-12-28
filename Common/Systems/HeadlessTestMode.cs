@@ -150,6 +150,7 @@ public sealed class HeadlessTestMode : ModSystem
 		WarScenario.Prepare();
 		TownScenario.Prepare();
 		FishingScenario.Prepare();
+		ScoriaScenario.Prepare();
 		EscapeScenario.Prepare();
 		PylonHopScenario.Prepare();
 		AmmoScenario.Prepare();

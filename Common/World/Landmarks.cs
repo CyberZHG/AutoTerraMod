@@ -56,6 +56,32 @@ public static class CalamityBiomes
 
 	const int DeepWaterTiles = 14;
 	static int vanillaOceanColumn;
+	static int sulphurousSeaColumn;
+
+	public static int SulphurousSeaColumn()
+	{
+		if (sulphurousSeaColumn != 0)
+			return sulphurousSeaColumn;
+		EnsureSulphurSide();
+		if (sulphurSide == 0)
+			return 0;
+		bool west = sulphurSide < 0;
+		int fifth = Main.maxTilesX / 5;
+		int fallback = west ? 30 : Main.maxTilesX - 30;
+		if (west)
+		{
+			for (int x = fifth; x >= 12; x--)
+				if (WaterColumnDepth(x) >= DeepWaterTiles)
+					return sulphurousSeaColumn = x;
+		}
+		else
+		{
+			for (int x = Main.maxTilesX - fifth; x < Main.maxTilesX - 12; x++)
+				if (WaterColumnDepth(x) >= DeepWaterTiles)
+					return sulphurousSeaColumn = x;
+		}
+		return sulphurousSeaColumn = fallback;
+	}
 
 	public static int VanillaOceanColumn()
 	{
@@ -331,6 +357,7 @@ public static class CalamityBiomes
 		sulphurSide = 0;
 		sulphurSideScanned = false;
 		vanillaOceanColumn = 0;
+		sulphurousSeaColumn = 0;
 	}
 
 	public static void Resolve()

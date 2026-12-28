@@ -260,7 +260,7 @@ public sealed class BotBrain
 		using (Systems.Perf.Measure(Systems.PerfSection.Planner))
 		using (Probes.Measure("Planner"))
 			Plan = ProgressionPlanner.NextStep(bot, IsSuppressed, out currentGoal);
-			if (Plan is GatherStep { Source: NpcSource { Ground: not null } })
+			if (Plan is GatherStep gather && GatherGround(gather.Source) is not null)
 				bot.BiomeHuntAt = Main.GameUpdateCount;
 		using (Probes.Measure("PlannedItems"))
 			PlannedItemTypes = Kit.ComputePlannedItemTypes(bot);
@@ -295,6 +295,14 @@ public sealed class BotBrain
 			BotDiagnostics.LogDecision(bot, current, Plan);
 		lastDecisionSignature = signature;
 	}
+
+	static World.Landmark? GatherGround(ResourceSource source) => source switch
+	{
+		NpcSource npc => npc.Ground,
+		TileSource tile => tile.Ground,
+		ChestSource chest => chest.Ground,
+		_ => null
+	};
 
 	static bool IsRoaming(BotTask task) => task is GatherTask { IsProspecting: true } or ScoutTask or SurveyTask or ExploreTask or OpportunisticMineTask;
 

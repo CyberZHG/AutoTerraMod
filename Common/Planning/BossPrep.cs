@@ -13,7 +13,7 @@ public static class BossPrep
 
 	static readonly Dictionary<int, (uint at, bool preparing, float medianDps, int bossDefense)> cache = new();
 
-	const int IngredientDepth = 2;
+	const int IngredientDepth = 4;
 
 	static readonly Dictionary<int, (uint at, HashSet<int> items)> summonMaterials = new();
 
