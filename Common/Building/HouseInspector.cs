@@ -214,9 +214,11 @@ public static class HouseInspector
 		Main.dungeonX > 0 && System.Math.Abs(x - Main.dungeonX) <= DungeonEntranceHalfWidth
 		&& y >= Main.dungeonY - DungeonEntranceHeight && y <= Main.dungeonY + DungeonEntranceDepth;
 
-	public static bool IsProtected(int x, int y)
+	public static bool IsProtected(int x, int y) => IsProtected(x, y, false);
+
+	public static bool IsProtected(int x, int y, bool skipHighwayDecks)
 	{
-		if (InDungeonEntrance(x, y) || World.Highway.ProtectsAnyDeck(x, y) || World.ShimmerZone.Contains(x, y))
+		if (InDungeonEntrance(x, y) || (!skipHighwayDecks && World.Highway.ProtectsAnyDeck(x, y)) || World.ShimmerZone.Contains(x, y))
 			return true;
 		foreach (var faction in BotWorldSystem.Factions)
 		{
