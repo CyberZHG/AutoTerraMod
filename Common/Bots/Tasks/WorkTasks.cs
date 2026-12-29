@@ -536,6 +536,8 @@ public sealed class GatherTask : BotTask
 		bool chopping = Tiles.IsTree && !TileQuery.IsExposedLivingWood(tile.X, tile.Y);
 		bool cutting = !Tiles.IsTree && Main.tileCut[Math.Max(0, TileQuery.TypeAt(tile))];
 		var tool = chopping ? Bot.Hands.BestAxe : cutting ? Bot.Hands.BestWeapon() ?? Bot.Hands.BestPickaxe : Bot.Hands.BestPickaxe;
+		if (Tiles.Ground == Landmark.SulphurousSea && System.Environment.GetEnvironmentVariable("AUTOTERRA_ABYSSDIAG") == "1" && (Main.GameUpdateCount + (uint)Bot.Id * 17) % 120 == 0)
+			BotDiagnostics.Log(Bot, $"ABYSSDIAG mine tile={tile} type={TileQuery.TypeAt(tile)} canReach={(tool != null && Bot.Hands.CanReach(tool, tile))} exposed={TileQuery.IsExposed(tile.X, tile.Y)} wet={Avatar.wet} abyssReach={InAbyssReach()} feet={Bot.CenterTile} dist={(int)Vector2.Distance(Bot.Center, tile.ToWorldCoordinates()) / 16}");
 		if (tool != null && Bot.Hands.CanReach(tool, tile))
 		{
 			Bot.Motor.Stop();
