@@ -863,5 +863,12 @@ public sealed class HeadlessTestMode : ModSystem
 			int dollDropperKills = Bosses.BossCredit.DollDroppers.Sum(type => Main.BestiaryTracker.Kills.GetKillCount(ContentSamples.NpcBestiaryCreditIdsByNpcNetIds[type]));
 			Mod.Logger.Info($"headless test running: {Main.GameUpdateCount / 60}s of game time; doll dropper kills in the world: {dollDropperKills}");
 		}
+		if (Enabled && Environment.GetEnvironmentVariable("AUTOTERRA_HWYDIAG") == "1" && Main.GameUpdateCount % 600 == 0)
+		{
+			foreach (var faction in BotWorldSystem.Factions)
+				foreach (var hw in World.Highway.For(faction))
+					if (hw.LinkX == null)
+						Mod.Logger.Info($"HWYDIAG {faction.Name} {hw.StartX}->{hw.EndX} frontier={hw.Frontier(hw.Direction)} complete={hw.IsComplete}");
+		}
 	}
 }
