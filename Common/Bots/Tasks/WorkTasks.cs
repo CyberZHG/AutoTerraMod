@@ -631,6 +631,7 @@ public sealed class GatherTask : BotTask
 		bool inside = Tiles.Cavern ? InsideCavern(knowledge, Bot.CenterTile) : Tiles.Ground is Landmark home && Grounds.IsInside(knowledge, home, Bot.CenterTile);
 		bool farGround = Tiles.Ground is Landmark && (!inside || Vector2.Distance(Bot.Center, destination) > FarProspectPixels);
 		bool moving = InAbyssReach() ? SwimTo(destination, 32f)
+			: SeaApproach() is Vector2 entry ? TravelOrTunnel(entry, 32f)
 			: DeepOre() || Tiles.Ground is Landmark.Underworld or Landmark.BrimstoneCrag || farGround ? TravelOrTunnel(destination, 32f) : MoveToward(destination);
 		if (moving)
 			return;
@@ -653,6 +654,20 @@ public sealed class GatherTask : BotTask
 	bool InAbyssReach() => Tiles.Ground == Landmark.SulphurousSea && !Tiles.OnSurface
 		&& CalamityBiomes.SulphurousPresent
 		&& Math.Abs(Bot.CenterTile.X - CalamityBiomes.SulphurousSeaColumn()) <= AbyssDiveReach;
+
+	// When a Scoria digger is still far from the sea, the deep Abyss target is not pathable, so
+	// the bot gives up and prospects on dry land. Send it to the reachable water surface first;
+	// once it is in Abyss reach, InAbyssReach takes over and it swims down to the ore.
+	Vector2? SeaApproach()
+	{
+		if (Tiles.Ground != Landmark.SulphurousSea || Tiles.OnSurface || !CalamityBiomes.SulphurousPresent)
+			return null;
+		int col = CalamityBiomes.SulphurousSeaColumn();
+		if (col == 0 || Math.Abs(Bot.CenterTile.X - col) <= AbyssDiveReach)
+			return null;
+		int surfaceY = CalamityBiomes.SulphurousSeaSurfaceY();
+		return new Vector2(col * 16f + 8f, (surfaceY + 1) * 16f);
+	}
 
 	bool SwimTo(Vector2 destination, float radius)
 	{

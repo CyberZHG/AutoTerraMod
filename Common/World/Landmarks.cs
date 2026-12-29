@@ -83,6 +83,15 @@ public static class CalamityBiomes
 		return sulphurousSeaColumn = fallback;
 	}
 
+	public static int SulphurousSeaSurfaceY()
+	{
+		int col = SulphurousSeaColumn();
+		if (col == 0)
+			return 0;
+		WaterColumn(col, out int top, out _);
+		return top;
+	}
+
 	public static int VanillaOceanColumn()
 	{
 		if (vanillaOceanColumn != 0)
