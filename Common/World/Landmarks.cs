@@ -92,6 +92,37 @@ public static class CalamityBiomes
 		return top;
 	}
 
+	static Microsoft.Xna.Framework.Point scoriaCluster = Microsoft.Xna.Framework.Point.Zero;
+	static bool scoriaClusterScanned;
+
+	// The sulphur-side heuristics above only sample near the surface, but Scoria ore sits deep in the
+	// Abyss; sample the FULL column depth for the ore itself and return the denser side's centroid so
+	// diggers aim at where the ore actually is, not where the surface biome is widest.
+	public static Microsoft.Xna.Framework.Point ScoriaOreCluster()
+	{
+		if (scoriaClusterScanned)
+			return scoriaCluster;
+		scoriaClusterScanned = true;
+		int tile = FindModTile("ScoriaOre");
+		if (tile < 0)
+			return scoriaCluster = Microsoft.Xna.Framework.Point.Zero;
+		long westX = 0, westY = 0, eastX = 0, eastY = 0;
+		int westCount = 0, eastCount = 0, half = Main.maxTilesX / 2;
+		for (int x = 20; x < Main.maxTilesX - 20; x += 2)
+			for (int y = (int)Main.worldSurface - 40; y < Main.maxTilesY - 20; y += 2)
+			{
+				if (!Main.tile[x, y].HasTile || Main.tile[x, y].TileType != tile)
+					continue;
+				if (x < half) { westX += x; westY += y; westCount++; }
+				else { eastX += x; eastY += y; eastCount++; }
+			}
+		if (westCount == 0 && eastCount == 0)
+			return scoriaCluster = Microsoft.Xna.Framework.Point.Zero;
+		bool west = westCount >= eastCount;
+		int count = west ? westCount : eastCount;
+		return scoriaCluster = new Microsoft.Xna.Framework.Point((int)((west ? westX : eastX) / count), (int)((west ? westY : eastY) / count));
+	}
+
 	public static int VanillaOceanColumn()
 	{
 		if (vanillaOceanColumn != 0)

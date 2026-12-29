@@ -1353,6 +1353,11 @@ public sealed class RoadFirstGoal : ProgressionGoal
 
 	static int? SiteXForLandmark(Bot bot, World.Landmark landmark)
 	{
+		// For the Sulphurous Sea the point of the trek is the Scoria ore, which hides deep at one edge,
+		// far from where the surface biome (the recorded landmark) is centred; aim the road at the ore
+		// cluster so diggers are carried to it, not merely to the sea's near shore.
+		if (landmark == World.Landmark.SulphurousSea && World.CalamityBiomes.ScoriaOreCluster() is var ore && ore != Microsoft.Xna.Framework.Point.Zero)
+			return ore.X;
 		if (BotWorldSystem.KnowledgeOf(bot.Faction).LandmarkOf(landmark) is Microsoft.Xna.Framework.Point at)
 			return at.X;
 		if (landmark == World.Landmark.SulphurousSea && World.CalamityBiomes.SulphurousPresent && World.CalamityBiomes.SulphurousSeaColumn() is int sea && sea != 0)

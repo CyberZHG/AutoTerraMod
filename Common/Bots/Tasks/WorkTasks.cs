@@ -586,7 +586,10 @@ public sealed class GatherTask : BotTask
 	{
 		var origin = Bot.CenterTile;
 		var knowledge = BotWorldSystem.KnowledgeOf(Bot.Faction);
-		Func<int, int, bool> accept = Tiles.IsTree ? TileQuery.IsWoodSource : (x, y) => !HouseInspector.IsProtected(x, y) && !TileQuery.InOcean(x, y) && Tiles.Accepts(x, y) && !Bot.Hands.IsReclaimable(new Point(x, y)) && (Tiles.OnSurface || !BiomeKeeper.Protects(x, y));
+		// Scoria sits in the sulphurous sea, an ocean biome the ocean guard and biome-keeper would
+		// otherwise shield from mining; allow those tiles for a sulphurous gather since the ore is the goal.
+		bool sulphurGather = Tiles.Ground == Landmark.SulphurousSea;
+		Func<int, int, bool> accept = Tiles.IsTree ? TileQuery.IsWoodSource : (x, y) => !HouseInspector.IsProtected(x, y) && (sulphurGather || !TileQuery.InOcean(x, y)) && Tiles.Accepts(x, y) && !Bot.Hands.IsReclaimable(new Point(x, y)) && (Tiles.OnSurface || sulphurGather || !BiomeKeeper.Protects(x, y));
 		var visible = WorldScan.NearestVisibleTile(origin, Tiles.TileTypes, accept, unreachable, knowledge);
 		if (visible != null)
 			return visible;
@@ -599,8 +602,16 @@ public sealed class GatherTask : BotTask
 				return tile;
 			rejected.Add(tile);
 		}
-		if (Tiles.Ground == Landmark.BrimstoneCrag)
-			return WorldScan.NearestBuriedTile(origin, CragSenseRadius, Tiles.TileTypes, accept, unreachable, CragSenseStride);
+		// Scoria, like Brimstone Crag ore, is buried in a known biome the bot may not have "seen" yet.
+		// Scan the world for it directly (no 2-hour prospecting delay) with a wide radius, so a digger at
+		// the sulphurous surface column locks onto ore hundreds of tiles below instead of wandering.
+		if (Tiles.Ground is Landmark.BrimstoneCrag or Landmark.SulphurousSea)
+		{
+			var scanned = WorldScan.NearestBuriedTile(origin, sulphurGather ? SulphurSenseRadius : CragSenseRadius, Tiles.TileTypes, accept, unreachable, CragSenseStride);
+			if (sulphurGather && System.Environment.GetEnvironmentVariable("AUTOTERRA_ABYSSDIAG") == "1" && (Main.GameUpdateCount + (uint)Bot.Id * 31) % 180 == 0)
+				BotDiagnostics.Log(Bot, $"ABYSSDIAG find feet={origin} cluster={CalamityBiomes.ScoriaOreCluster()} scanned={(scanned.HasValue ? scanned.Value.ToString() : "null")} unreach={unreachable.Count}");
+			return scanned;
+		}
 		if (!SensesBuriedOre)
 			return null;
 		return Tiles.TileTypes.Contains(TileID.Hive)
@@ -611,6 +622,7 @@ public sealed class GatherTask : BotTask
 	const int BuriedSenseAfterTicks = 2 * 60 * 60;
 	const int BuriedSenseRadius = 50;
 	const int CragSenseRadius = 160;
+	const int SulphurSenseRadius = 520;
 	const int CragSenseStride = 2;
 	const int HiveSenseRadius = 200;
 	const int HiveSenseStride = 4;
@@ -705,6 +717,12 @@ public sealed class GatherTask : BotTask
 			return remembered.ToWorldCoordinates();
 		if (Tiles.Cavern && Tiles.Ground is Landmark cavernGround && !InsideCavern(knowledge, here) && CavernSpot(knowledge, cavernGround, here) is Vector2 deep)
 			return deep;
+		// Scoria ore hugs the deep sulphurous sea column (far from where the surface-biome classification
+		// is densest, which PickSpot would pick). Aim diggers at the SURFACE of that column -- reachable
+		// over the west road, so TravelOrTunnel does not noRoute on a deep underwater target -- and let
+		// FindTarget's wide world-scan reach the ore below them once they arrive.
+		if (!Tiles.Cavern && Tiles.Ground == Landmark.SulphurousSea && CalamityBiomes.ScoriaOreCluster() is Point ore && ore != Point.Zero)
+			return new Vector2(ore.X * 16f + 8f, (TileQuery.SurfaceY(ore.X) - 2) * 16f);
 		if (!Tiles.Cavern && Tiles.Ground is Landmark ground && !Grounds.IsInside(knowledge, ground, here) && Grounds.PickSpot(knowledge, ground, here) is Vector2 spot)
 			return spot;
 		if (Tiles.Ground == Landmark.BrimstoneCrag)
