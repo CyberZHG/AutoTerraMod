@@ -555,7 +555,10 @@ public static class BossRituals
 		// arena, the vanilla shortcut past towers that stand across terrain the faction cannot cross.
 		// The sigil costs 20 of each lunar fragment, which only drop from towers, so this self-balances:
 		// with fragments in hand, summon directly; without them, fall through and besiege the towers.
-		if (CanMakeCelestialSigil(bot, moonLord))
+		// Only take that shortcut while still working TOWARD Moon Lord. Once he is down, a lingering
+		// Celestial pillar is an orphan event (e.g. after a Lunatic Cultist refight) whose lethal spawns
+		// flood the area and stall every other goal; the sigil would not clear it, so besiege it instead.
+		if (!NPC.downedMoonlord && CanMakeCelestialSigil(bot, moonLord))
 			return null;
 		if (bot.Faction.Rally != null && bot.Faction.RallyBossType != moonLord.BossType)
 		{
