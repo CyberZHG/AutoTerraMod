@@ -252,7 +252,11 @@ public static class Grounds
 	{
 		if (knowledge.SpanOf(ground) is not var (minX, maxX))
 			return null;
-		int x = Main.rand.Next(minX, maxX + 1);
+		// Sulphurous ore (Scoria) sits in the abyss at the sea edge, not spread across the
+		// wide sulphurous span; a random span column sends diggers inland where none exists.
+		int x = ground == Landmark.SulphurousSea && CalamityBiomes.SulphurousPresent && CalamityBiomes.SulphurousSeaColumn() is int sea && sea != 0
+			? sea
+			: Main.rand.Next(minX, maxX + 1);
 		int y = (int)Main.rockLayer + Main.rand.Next(UndergroundHuntMinDepth, UndergroundHuntMaxDepth);
 		return new Vector2(x * 16f, y * 16f);
 	}
