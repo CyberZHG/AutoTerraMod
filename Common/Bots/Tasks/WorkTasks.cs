@@ -555,7 +555,7 @@ public sealed class GatherTask : BotTask
 		}
 		if (!TileQuery.IsExposed(tile.X, tile.Y))
 		{
-			if (!TravelOrTunnel(tile.ToWorldCoordinates(), 24f))
+			if (!(InAbyssReach() ? SwimTo(tile.ToWorldCoordinates(), 24f) : TravelOrTunnel(tile.ToWorldCoordinates(), 24f)))
 				Abandon(tile);
 			return;
 		}
@@ -630,7 +630,8 @@ public sealed class GatherTask : BotTask
 		var knowledge = BotWorldSystem.KnowledgeOf(Bot.Faction);
 		bool inside = Tiles.Cavern ? InsideCavern(knowledge, Bot.CenterTile) : Tiles.Ground is Landmark home && Grounds.IsInside(knowledge, home, Bot.CenterTile);
 		bool farGround = Tiles.Ground is Landmark && (!inside || Vector2.Distance(Bot.Center, destination) > FarProspectPixels);
-		bool moving = DeepOre() || Tiles.Ground is Landmark.Underworld or Landmark.BrimstoneCrag || farGround ? TravelOrTunnel(destination, 32f) : MoveToward(destination);
+		bool moving = InAbyssReach() ? SwimTo(destination, 32f)
+			: DeepOre() || Tiles.Ground is Landmark.Underworld or Landmark.BrimstoneCrag || farGround ? TravelOrTunnel(destination, 32f) : MoveToward(destination);
 		if (moving)
 			return;
 		prospectDirection = -prospectDirection;
@@ -642,6 +643,23 @@ public sealed class GatherTask : BotTask
 	{
 		Bot.Motor.MoveTo(destination, 32f);
 		return !Bot.Motor.IsStuck;
+	}
+
+	const int AbyssDiveReach = 160;
+
+	// Scoria and other sulphurous ore sit in the deep-water Abyss; the pathfinder finds no
+	// walkable route down through open water, so once a digger has reached the sea column we
+	// steer it straight toward the target (swimming/sinking) instead of trying to tunnel.
+	bool InAbyssReach() => Tiles.Ground == Landmark.SulphurousSea && !Tiles.OnSurface
+		&& CalamityBiomes.SulphurousPresent
+		&& Math.Abs(Bot.CenterTile.X - CalamityBiomes.SulphurousSeaColumn()) <= AbyssDiveReach;
+
+	bool SwimTo(Vector2 destination, float radius)
+	{
+		Bot.Motor.MoveTo(destination, radius);
+		if (Avatar.wet)
+			Bot.Watchdog.RecordProgress();
+		return !Bot.Motor.IsStuck || Avatar.wet;
 	}
 
 	const int DeepOreMarginTiles = 20;
