@@ -38,6 +38,12 @@ public sealed class BotWatchdog
 
 	public void RecordProgress() => lastProgress = Main.GameUpdateCount;
 
+	// Combat maneuvering around a live boss is not being stuck. While engaged, keep the watchdog from
+	// forcing an escape: fleeing drags the bot (and the boss's target) away until the boss despawns,
+	// which is exactly what stopped Duke Fishron from ever being finished off.
+	bool InBossFight() =>
+		Bosses.BossCatalog.NearestActiveBoss(bot.Center, 16f * 120f) is NPC boss && !bot.IsIgnoring(boss);
+
 	public void Reset()
 	{
 		RecordProgress();
@@ -48,6 +54,11 @@ public sealed class BotWatchdog
 
 	public void ReportNavigationFailure()
 	{
+		if (InBossFight())
+		{
+			RecordProgress();
+			return;
+		}
 		uint now = Main.GameUpdateCount;
 		var here = bot.CenterTile;
 		if (navigationFailures.Count == 0 || System.Math.Abs(here.X - failureAnchor.X) + System.Math.Abs(here.Y - failureAnchor.Y) > TravelProgressTiles)
@@ -93,6 +104,11 @@ public sealed class BotWatchdog
 		if (++checkTimer < CheckIntervalTicks)
 			return;
 		checkTimer = 0;
+		if (InBossFight())
+		{
+			RecordProgress();
+			return;
+		}
 		var here = bot.CenterTile;
 		if (WorldScan.DistanceSq(here, travelAnchor) > TravelProgressTiles * TravelProgressTiles)
 		{
