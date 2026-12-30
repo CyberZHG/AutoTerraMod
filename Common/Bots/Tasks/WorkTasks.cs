@@ -537,7 +537,7 @@ public sealed class GatherTask : BotTask
 		bool cutting = !Tiles.IsTree && Main.tileCut[Math.Max(0, TileQuery.TypeAt(tile))];
 		var tool = chopping ? Bot.Hands.BestAxe : cutting ? Bot.Hands.BestWeapon() ?? Bot.Hands.BestPickaxe : Bot.Hands.BestPickaxe;
 		if (Tiles.Ground == Landmark.SulphurousSea && System.Environment.GetEnvironmentVariable("AUTOTERRA_ABYSSDIAG") == "1" && (Main.GameUpdateCount + (uint)Bot.Id * 17) % 120 == 0)
-			BotDiagnostics.Log(Bot, $"ABYSSDIAG mine tile={tile} type={TileQuery.TypeAt(tile)} canReach={(tool != null && Bot.Hands.CanReach(tool, tile))} exposed={TileQuery.IsExposed(tile.X, tile.Y)} wet={Avatar.wet} abyssReach={InAbyssReach()} feet={Bot.CenterTile} dist={(int)Vector2.Distance(Bot.Center, tile.ToWorldCoordinates()) / 16}");
+			BotDiagnostics.Log(Bot, $"ABYSSDIAG mine tile={tile} type={TileQuery.TypeAt(tile)} canReach={(tool != null && Bot.Hands.CanReach(tool, tile))} exposed={TileQuery.IsExposed(tile.X, tile.Y)} wet={Avatar.wet} abyssReach={InAbyssReach()} col={AbyssColumn()} feet={Bot.CenterTile} dist={(int)Vector2.Distance(Bot.Center, tile.ToWorldCoordinates()) / 16}");
 		if (tool != null && Bot.Hands.CanReach(tool, tile))
 		{
 			Bot.Motor.Stop();
@@ -660,32 +660,41 @@ public sealed class GatherTask : BotTask
 		return !Bot.Motor.IsStuck;
 	}
 
-	const int AbyssDiveReach = 160;
+	const int AbyssDiveReach = 260;
+
+	// The dive is anchored on the actual Scoria ore column, not the surface-biome heuristic: the ore
+	// lies deep at that X, so a digger over it must swim/sink straight down.
+	int AbyssColumn()
+	{
+		var ore = CalamityBiomes.ScoriaOreCluster();
+		return ore != Microsoft.Xna.Framework.Point.Zero ? ore.X : CalamityBiomes.SulphurousSeaColumn();
+	}
 
 	// Scoria and other sulphurous ore sit in the deep-water Abyss; the pathfinder finds no
-	// walkable route down through open water, so once a digger has reached the sea column we
-	// steer it straight toward the target (swimming/sinking) instead of trying to tunnel.
-	bool InAbyssReach() => Tiles.Ground == Landmark.SulphurousSea && !Tiles.OnSurface
-		&& CalamityBiomes.SulphurousPresent
-		&& Math.Abs(Bot.CenterTile.X - CalamityBiomes.SulphurousSeaColumn()) <= AbyssDiveReach;
+	// walkable route down through open water, so once a digger has reached the ore column we
+	// dive it straight toward the target (swimming/sinking, digging seafloor) instead of tunnelling.
+	// Gate on the full-depth ore cluster, NOT CalamityBiomes.SulphurousPresent: that only scans near
+	// the surface and never sees the deep Scoria, so it reports "absent" and would veto every dive.
+	bool InAbyssReach() => Tiles.Ground == Landmark.SulphurousSea
+		&& AbyssColumn() is int col && col != 0
+		&& Math.Abs(Bot.CenterTile.X - col) <= AbyssDiveReach;
 
-	// When a Scoria digger is still far from the sea, the deep Abyss target is not pathable, so
-	// the bot gives up and prospects on dry land. Send it to the reachable water surface first;
-	// once it is in Abyss reach, InAbyssReach takes over and it swims down to the ore.
+	// When a Scoria digger is still far from the ore column, the deep Abyss target is not pathable, so
+	// the bot gives up and prospects on dry land. Send it to the reachable water surface above the ore
+	// first; once it is in Abyss reach, InAbyssReach takes over and it dives down to the ore.
 	Vector2? SeaApproach()
 	{
-		if (Tiles.Ground != Landmark.SulphurousSea || Tiles.OnSurface || !CalamityBiomes.SulphurousPresent)
+		if (Tiles.Ground != Landmark.SulphurousSea || Tiles.OnSurface)
 			return null;
-		int col = CalamityBiomes.SulphurousSeaColumn();
+		int col = AbyssColumn();
 		if (col == 0 || Math.Abs(Bot.CenterTile.X - col) <= AbyssDiveReach)
 			return null;
-		int surfaceY = CalamityBiomes.SulphurousSeaSurfaceY();
-		return new Vector2(col * 16f + 8f, (surfaceY + 1) * 16f);
+		return new Vector2(col * 16f + 8f, (TileQuery.SurfaceY(col) + 1) * 16f);
 	}
 
 	bool SwimTo(Vector2 destination, float radius)
 	{
-		Bot.Motor.MoveTo(destination, radius);
+		Bot.Motor.DiveTo(destination, radius);
 		if (Avatar.wet)
 			Bot.Watchdog.RecordProgress();
 		return !Bot.Motor.IsStuck || Avatar.wet;

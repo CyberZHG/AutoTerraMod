@@ -196,6 +196,11 @@ public sealed class BotMotor
 	public bool ClimbingStraightUp { get; set; }
 	public bool Tunneling { get; private set; }
 
+	// Diving steers straight through open water toward a submerged target, sinking under gravity and
+	// digging any solid tile in the way. The pathfinder finds no route through open water and the
+	// tunneller tries to bridge the "drop" rather than descend, so deep Abyss ore needs this instead.
+	public bool Diving { get; private set; }
+
 	bool jumpRequested;
 
 	public void RequestJump() => jumpRequested = true;
@@ -212,6 +217,18 @@ public sealed class BotMotor
 		ResetProgress();
 	}
 
+	public void DiveTo(Vector2 target, float radius)
+	{
+		if (Diving && destination is Vector2 current && Vector2.DistanceSquared(current, target) <= 32f * 32f)
+		{
+			arriveRadius = radius;
+			return;
+		}
+		MoveTo(target, radius);
+		Diving = true;
+		ResetProgress();
+	}
+
 	public void MoveTo(Vector2 target, float radius = 16f)
 	{
 		if (destination is not Vector2 current || Vector2.DistanceSquared(current, target) > 32f * 32f)
@@ -222,6 +239,7 @@ public sealed class BotMotor
 			follower.ExtendNextSearch = retryingSameTarget;
 			needsWholeRoute = retryingSameTarget;
 			Tunneling = false;
+			Diving = false;
 			pylonHop = PlanPylonHop(target);
 		}
 		destination = target;
@@ -238,6 +256,7 @@ public sealed class BotMotor
 		pylonHop = null;
 		HasArrived = false;
 		Tunneling = false;
+		Diving = false;
 		ResetProgress();
 		follower.Invalidate();
 	}
@@ -305,6 +324,8 @@ public sealed class BotMotor
 		}
 		else if (ClimbingStraightUp)
 			ClimbUpStep(npc, ref moveDirection, ref wantsJump, ref jumpHoldTicks);
+		else if (destination is Vector2 diveGoal && Diving)
+			DiveStep(npc, diveGoal, ref moveDirection, ref wantsJump);
 		else if (destination is Vector2 tunnelGoal && Tunneling)
 			TunnelStep(npc, tunnelGoal, ref moveDirection, ref wantsJump, ref jumpHoldTicks);
 		else if (destination is Vector2 target)
@@ -383,6 +404,37 @@ public sealed class BotMotor
 			World.RopeLedger.Note(rope);
 		else if (ScaffoldTile is Point scaffold)
 			PlaceFoothold(scaffold);
+	}
+
+	void DiveStep(NPC npc, Vector2 target, ref int moveDirection, ref bool wantsJump)
+	{
+		var delta = target - npc.Center;
+		if (Math.Abs(delta.X) <= arriveRadius && Math.Abs(delta.Y) <= arriveRadius + 24f)
+		{
+			HasArrived = true;
+			return;
+		}
+		HasArrived = false;
+		int pickPower = bot.Hands.BestPickaxe?.pick ?? 0;
+		var body = BodyTiles.Of(npc);
+		moveDirection = Math.Abs(delta.X) > 8f ? Math.Sign(delta.X) : 0;
+		if (moveDirection != 0)
+		{
+			int column = moveDirection > 0 ? body.Right + 1 : body.Left - 1;
+			if (TunnelTile(column, column, body.Top, body.Bottom, pickPower) is Point wall)
+			{
+				TileToDig = wall;
+				return;
+			}
+		}
+		// Keep sinking: dig any seafloor tile directly below so gravity carries the bot down the column.
+		if (delta.Y > 8f && TunnelTile(body.Left, body.Right, body.Bottom + 1, body.Bottom + 1, pickPower) is Point floor)
+		{
+			TileToDig = floor;
+			return;
+		}
+		// No jump: in open water the bot sinks under gravity toward the submerged target.
+		wantsJump = false;
 	}
 
 	void TunnelStep(NPC npc, Vector2 target, ref int moveDirection, ref bool wantsJump, ref int jumpHoldTicks)
