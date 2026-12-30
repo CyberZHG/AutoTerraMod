@@ -13,6 +13,11 @@ public sealed class ModBosses : ModSystem
 {
 	public static bool CalamityLoaded { get; private set; }
 
+	// PermanentDamage crushes a monster type's max HP after a handful of hits, so every summon attempt
+	// weakens the boss for the next one and no boss stays unbeatable. When it is loaded the bots commit
+	// a summon with whoever is present instead of abandoning the rally over an absent straggler.
+	public static bool PermanentDamageLoaded { get; private set; }
+
 	public static int ModBossCount { get; private set; }
 
 	static readonly Dictionary<string, int> EvilReplacements = new()
@@ -454,6 +459,7 @@ public sealed class ModBosses : ModSystem
 		BossCatalog.ResetModChallenges();
 		ModBossCount = 0;
 		CalamityLoaded = ModLoader.HasMod("CalamityMod");
+		PermanentDamageLoaded = ModLoader.HasMod("PermanentDamage");
 		if (!ModLoader.TryGetMod("BossChecklist", out var checklist))
 		{
 			if (CalamityLoaded)

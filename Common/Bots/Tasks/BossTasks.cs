@@ -518,10 +518,19 @@ public sealed class SummonTask : BotTask
 				return pickaxe != null && (Bot.Hands.CanReach(pickaxe, bulb) || MoveCloser(ritualTarget, 24f));
 			case BaitTrigger:
 				var water = WaterFinder.NearestWaterSurface(Bot.CenterTile, LavaSearchRadius);
-				if (water is not Point sea)
-					return Abandon($"no water found near {Bot.CenterTile}");
-				ritualTarget = sea.ToWorldCoordinates();
-				return Vector2.Distance(Bot.Center, ritualTarget) <= CastRadius || MoveCloser(ritualTarget, CastRadius * 0.5f);
+				if (water is Point sea)
+				{
+					ritualTarget = sea.ToWorldCoordinates();
+					return Vector2.Distance(Bot.Center, ritualTarget) <= CastRadius || MoveCloser(ritualTarget, CastRadius * 0.5f);
+				}
+				// The casting radius saw no water (the leader stalled on dry beach short of the sea):
+				// walk to the ocean shore and try again from there instead of abandoning the summon.
+				if (WaterFinder.NearestShore(Bot.CenterTile) is Point shore)
+				{
+					ritualTarget = shore.ToWorldCoordinates();
+					return MoveCloser(ritualTarget, CastRadius * 0.5f);
+				}
+				return Abandon($"no water found near {Bot.CenterTile}");
 			case LacewingTrigger:
 				float fromSpot = Vector2.Distance(Bot.Center, step.Place);
 				return fromSpot < 16f * 4f || Avatar.ZoneHallow && fromSpot < LacewingWaitRadius || MoveCloser(step.Place, 16f);
@@ -587,7 +596,11 @@ public sealed class SummonTask : BotTask
 		bool stillWaiting = Bot.Faction.Rally is { } rally && Main.GameUpdateCount < rally.until;
 		var withGuests = gathered.Concat(BotWorldSystem.Bots.Where(guest => guest.FactionId != Bot.FactionId && guest.Faction.RallyLeaderId == Bot.Id
 			&& Mustered(guest))).ToList();
-		bool alliesNeeded = BossCredit.NeedsAllies(Bot.Faction, step.Challenge);
+		// A faction confident it can solo the kill does not wait for other factions' guests: optional
+		// bosses rally allies across the world to a distant arena (e.g. Duke Fishron at the Ocean) that
+		// the stragglers never reach, so the summon is abandoned every cycle even though the leader is
+		// already strong enough to summon and win alone.
+		bool alliesNeeded = BossCredit.NeedsAllies(Bot.Faction, step.Challenge) && !ConfidentAlone(Bot.Faction);
 		if (present == team.Count && !alliesNeeded || BossReadiness.Evaluate(Bot.Faction, step.Challenge, Bot, withGuests).IsReady)
 			return true;
 		var expected = alliesNeeded ? BotWorldSystem.Bots.Where(member => member.FactionId == Bot.FactionId || member.Faction.RallyLeaderId == Bot.Id).ToList() : team;
@@ -598,6 +611,10 @@ public sealed class SummonTask : BotTask
 			Bot.Watchdog.RecordProgress();
 			return false;
 		}
+		// With PermanentDamage every attempt chips the boss's HP cap, so once the rally window has run
+		// out we summon with whoever showed up rather than abandon it over an absent straggler.
+		if (ModBosses.PermanentDamageLoaded && !stillWaiting && present >= 1)
+			return true;
 		if (alliesNeeded)
 		{
 			if (stillWaiting)
