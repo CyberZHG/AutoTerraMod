@@ -427,13 +427,23 @@ public sealed class BotMotor
 				return;
 			}
 		}
-		// Keep sinking: dig any seafloor tile directly below so gravity carries the bot down the column.
-		if (delta.Y > 8f && TunnelTile(body.Left, body.Right, body.Bottom + 1, body.Bottom + 1, pickPower) is Point floor)
+		if (delta.Y > 16f)
 		{
-			TileToDig = floor;
+			// Target below: dig the seafloor directly beneath and let gravity sink the bot onto it.
+			if (TunnelTile(body.Left, body.Right, body.Bottom + 1, body.Bottom + 1, pickPower) is Point floor)
+				TileToDig = floor;
+			wantsJump = false;
 			return;
 		}
-		// No jump: in open water the bot sinks under gravity toward the submerged target.
+		if (delta.Y < -16f)
+		{
+			// Target above: swim up (jump in water rises) so the bot converges on the ore instead of
+			// sinking straight past it to the sea floor. Dig any ceiling that blocks the ascent.
+			if (TunnelTile(body.Left, body.Right, body.Top - 1, body.Top - 1, pickPower) is Point ceiling)
+				TileToDig = ceiling;
+			wantsJump = true;
+			return;
+		}
 		wantsJump = false;
 	}
 
